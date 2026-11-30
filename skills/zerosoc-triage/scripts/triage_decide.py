@@ -198,6 +198,17 @@ def covered_alerts(b, ledger, citing, groups, notes):
     return (None if legacy else named - excluded), excluded
 
 
+def explained_at(covering):
+    """How sure the explanation of one alert is (§1.5): the strongest Benign observation covering it, one
+    level higher when two or more independent ones at Medium or High cover it."""
+    if not covering:
+        return 0
+    level = max(W[b["confidence"]] for b in covering)
+    if len({b.get("artifact") or b["id"] for b in covering if W[b["confidence"]] >= 2}) >= 2:
+        level += 1
+    return min(3, level)
+
+
 def _decide(ledger):
     alerts = dedupe_alerts(ledger.get("alerts", []))
     ids = alert_ids(ledger)
@@ -228,7 +239,8 @@ def _decide(ledger):
             total = sum(W[b["confidence"]] for b in covering)
             covered = total > W[a["confidence"]]
             rule = f"Benign weights {total} vs alert weight {W[a['confidence']]} (needs more)"
-        coverage.append({"alert": a["id"], "confidence": a["confidence"], "covered": covered, "covering": [b["id"] for b in covering], "rule": rule})
+        coverage.append({"alert": a["id"], "confidence": a["confidence"], "covered": covered, "covering": [b["id"] for b in covering], "rule": rule,
+                         "explained_at": explained_at(covering)})
     all_covered = bool(alerts) and all(c["covered"] for c in coverage)
     close_ok = not mal and all_covered
     result = {"case_uid": ledger.get("case_uid"), "alerts_considered": [a["id"] for a in alerts], "coverage": coverage,
@@ -260,10 +272,12 @@ def _decide(ledger):
         if not all_covered: why.append("not every alert is covered: " + ", ".join(c["alert"] for c in coverage if not c["covered"]))
         if not alerts: why.append("no alert in the Case")
         result.update(decision="Promote", verdict_id=0, verdict="none (promoted Cases carry no verdict)", why=why)
-    # confidence (§1.5): on a Close, the strongest Benign observation; on a Promote, the confidence leaving triage
+    # confidence (§1.5): on a Close, the least explained alert; on a Promote, the confidence leaving triage
     if alerts and close_ok and not ledger.get("duplicate_of"):
-        level = max(W[b["confidence"]] for b in ben)
-        notes = ["close: the highest confidence on the Benign side"]
+        weakest = min(coverage, key=lambda c: c["explained_at"])
+        level = weakest["explained_at"]
+        notes = [f"close: as sure as its least explained alert, {weakest['alert']}: the strongest Benign observation covering it,"
+                 " one level higher when two or more independent ones at Medium or High cover it"]
         result.update(confidence_id=level, confidence=LEVELS[level - 1], confidence_notes=notes)
     elif alerts:
         level = max(W[a["confidence"]] for a in alerts)
@@ -275,14 +289,14 @@ def _decide(ledger):
             # one shape for a kind, so the same kind named twice counts once: the techniques the
             # detection named, or, where it named none, the alert type itself
             kinds.add(asserted or frozenset({(a.get("technique") or a.get("type", "")).strip().lower()}))
-        artifacts = {f.get("artifact") or f["id"] for f in mal}
+        artifacts = {f.get("artifact") or f["id"] for f in mal if W[f["confidence"]] >= 2}
         raised = len(kinds) >= 2 or len(artifacts) >= 2
         if raised: level += 1
         lowered = bool(ben) and not close_ok
         if lowered: level -= 1
         level = max(1, min(3, level))
         notes = []
-        if raised: notes.append("+1: independent alerts of different types/techniques or two or more independent Malicious observations")
+        if raised: notes.append("+1: independent alerts of different types/techniques or two or more independent Malicious observations at Medium or High")
         if lowered: notes.append("-1: Benign observations exist but do not close the Case")
         result.update(confidence_id=level, confidence=LEVELS[level - 1], confidence_notes=notes)
     return result

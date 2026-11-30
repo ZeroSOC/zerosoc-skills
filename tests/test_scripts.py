@@ -69,6 +69,30 @@ class TriageRule(unittest.TestCase):
         r = triage.decide(ledger)
         self.assertEqual(r["decision"], "Promote"); self.assertEqual(r["confidence"], "High")
 
+    def test_a_close_is_as_sure_as_its_least_explained_alert(self):
+        # §1.5 example: one alert explained at High, the other at Medium — the Close carries Medium
+        ledger = {"alerts": [{"id": "A1", "type": "Persistence mechanism created", "entity": "w", "confidence": "High"},
+                             {"id": "A2", "type": "Ingress tool transfer", "entity": "w", "confidence": "Medium"}],
+                  "observations": [{"id": "B1", "side": "Benign", "confidence": "High", "covers": ["A1"]},
+                                   {"id": "B2", "side": "Benign", "confidence": "Low", "covers": ["A2"]},
+                                   {"id": "B3", "side": "Benign", "confidence": "Medium", "covers": ["A2"]}]}
+        r = triage.decide(ledger)
+        self.assertEqual((r["decision"], r["confidence"]), ("Close", "Medium"))
+        ledger["observations"][1]["confidence"] = "Medium"
+        r = triage.decide(ledger)
+        self.assertEqual((r["decision"], r["confidence"]), ("Close", "High"),
+                         "two independent Benign observations at Medium explain the weaker alert one level higher")
+
+    def test_only_findings_at_medium_or_high_beyond_the_alerts_raise_a_promotion(self):
+        # §1.5 leaving triage: two weak hints do not make a Case High
+        ledger = {"alerts": [{"id": "A", "type": "Suspicious PowerShell", "entity": "h", "confidence": "Medium"}],
+                  "observations": [{"id": "M1", "side": "Malicious", "confidence": "Low", "event_refs": ["E1"]},
+                                   {"id": "M2", "side": "Malicious", "confidence": "Low", "event_refs": ["E2"]}]}
+        self.assertEqual((triage.decide(ledger)["decision"], triage.decide(ledger)["confidence"]), ("Promote", "Medium"))
+        for o in ledger["observations"]:
+            o["confidence"] = "Medium"
+        self.assertEqual(triage.decide(ledger)["confidence"], "High")
+
     def test_the_alerts_listed_as_o1_o2_are_the_alerts_and_not_more(self):
         # #226: the ledger lists each alert as an observation (O1, O2, ...) naming it in `alert`;
         # the rule reads the alerts once, from `alerts`, and decides as without them
@@ -263,7 +287,60 @@ class ResolutionRule(unittest.TestCase):
              {"id": "use", "side": "Malicious", "confidence": "High", "covered": False},
              {"id": "agent", "side": "Benign", "confidence": "High"}]
         r = inv.resolve({"observations": f})
-        self.assertEqual(r["verdict_id"], 2); self.assertEqual(r["confidence"], "High")
+        self.assertEqual(r["verdict_id"], 2); self.assertEqual(r["confidence"], "Medium",
+                                                               "the standing Benign explanation lowers it one level")
+
+    def test_a_verdicts_confidence_moves_one_level_each_way(self):
+        # §2.4 as §1.5 leaving triage: up for agreement beyond the alerts, down while the other side stands
+        f = [{"id": "alert", "side": "Malicious", "confidence": "Medium", "event_refs": ["A1"]},
+             {"id": "domain", "side": "Malicious", "confidence": "Medium", "event_refs": ["E1"]},
+             {"id": "signin", "side": "Malicious", "confidence": "Low", "event_refs": ["E2"]}]
+        ledger = {"alerts": [{"id": "A1", "confidence": "Medium"}], "observations": f}
+        self.assertEqual(inv.resolve(ledger)["confidence"], "Medium", "a Low finding beyond the alerts raises nothing")
+        f[2]["confidence"] = "Medium"
+        r = inv.resolve(ledger)
+        self.assertEqual((r["verdict_id"], r["confidence"]), (2, "High"), "two independent Medium findings beyond the alerts")
+        f.append({"id": "jump", "side": "Benign", "confidence": "Low", "event_refs": ["Q1"]})
+        self.assertEqual(inv.resolve(ledger)["confidence"], "Medium", "a standing Benign observation lowers it")
+        ben = [{"id": "kb", "side": "Benign", "confidence": "Medium", "event_refs": ["KB"]},
+               {"id": "peers", "side": "Benign", "confidence": "Medium", "event_refs": ["Q2"]}]
+        self.assertEqual(inv.resolve({"observations": ben})["confidence"], "High",
+                         "two independent Benign observations at Medium raise a Benign close")
+        ben[1]["confidence"] = "Low"
+        self.assertEqual(inv.resolve({"observations": ben})["confidence"], "Medium")
+
+    def test_a_covered_observation_leaves_the_count(self):
+        # §2.4: the score, the proof and the confidence rest on what the explanation leaves standing
+        f = [{"id": "alert", "side": "Malicious", "confidence": "High", "covered": True, "event_refs": ["A1"]},
+             {"id": "conn", "side": "Malicious", "confidence": "Medium", "event_refs": ["E1"]},
+             {"id": "kb", "side": "Benign", "confidence": "High", "event_refs": ["KB"]}]
+        ledger = {"alerts": [{"id": "A1", "confidence": "High"}], "observations": f}
+        r = inv.resolve(ledger)
+        self.assertEqual((r["outcome"], r["malicious_score"], r["covered_malicious"]), ("Neither proven", 2, ["alert"]),
+                         "the explained alert no longer lifts a Medium reading to a proof")
+        self.assertEqual(r["uncovered_medium_high_malicious"], ["conn"], "the standing Medium still blocks the close")
+        self.assertEqual(next(s for s in r["scoring"] if s["id"] == "alert"),
+                         {"id": "alert", "side": "Malicious", "weight": 0, "counted": False, "reason": "covered"})
+        f.append({"id": "admin", "side": "Malicious", "confidence": "Medium", "event_refs": ["E2"]})
+        r = inv.resolve(ledger)
+        self.assertEqual((r["outcome"], r["malicious_score"], r["confidence"]), ("Malicious proven", 4, "Medium"),
+                         "a True Positive takes its confidence from what stands, not from the explained High alert")
+
+    def test_a_covered_mark_the_benign_side_cannot_pay_for_stands(self):
+        # §2.4 with §1.5's arithmetic: log clearing "covered" by a scope note (range scenario, Case 244)
+        f = [{"id": "alert", "side": "Malicious", "confidence": "Low", "event_refs": ["A1"]},
+             {"id": "clear", "side": "Malicious", "confidence": "High", "covered": True, "event_refs": ["E1"]},
+             {"id": "one-host", "side": "Benign", "confidence": "Medium", "event_refs": ["Q1"]},
+             {"id": "no-backup-change", "side": "Benign", "confidence": "Low", "event_refs": ["Q2"]}]
+        r = inv.resolve({"alerts": [{"id": "A1", "confidence": "Low"}], "observations": f})
+        self.assertEqual((r["outcome"], r["confidence"], r["covered_unpaid"]), ("Malicious proven", "Medium", ["clear"]),
+                         "a High observation is covered only by a Benign High; the Benign side that stands lowers it a level")
+        f[3]["confidence"] = "High"
+        r = inv.resolve({"alerts": [{"id": "A1", "confidence": "Low"}], "observations": f})
+        self.assertEqual((r["covered_malicious"], r["covered_unpaid"]), (["clear"], []))
+        low = [{"id": "m", "side": "Malicious", "confidence": "Low", "covered": True, "event_refs": ["E1"]},
+               {"id": "b", "side": "Benign", "confidence": "Low", "event_refs": ["Q1"]}]
+        self.assertEqual(inv.resolve({"observations": low})["covered_unpaid"], ["m"], "a Low needs Benign weights above 1")
 
     def test_strongest_not_average(self):
         f = [{"id": "a", "side": "Malicious", "confidence": "Medium"}, {"id": "feed", "side": "Malicious", "confidence": "High"},
