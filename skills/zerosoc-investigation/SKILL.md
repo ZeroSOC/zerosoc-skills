@@ -3,8 +3,8 @@ name: zerosoc-investigation
 description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b). Selects the Investigation and Response playbook by candidate Incident Category, verifies or retracts the triage observations, runs discriminating validation queries tagged Malicious or Benign with a confidence, resolves the verdict by score and coverage, tells an Incident from a near miss by whether the activity reached the environment, and produces the Investigation Note plus the Investigation to Response contract or the closure verdict. Use for a Case promoted at triage or opened by threat hunting.
 license: Apache-2.0
 metadata:
-  version: "0.5.0"
-  framework: "zerosoc-framework@555e891 (2026-11-13)"
+  version: "0.6.0"
+  framework: "zerosoc-framework@a116614 (2026-11-30)"
   status: draft
   author: ZeroSOC
 ---
@@ -136,10 +136,11 @@ per Case: the playbook the script prints.
    new targeted entity may be lateral movement. Then give the ledger its `alerts` (each alert's id and own confidence) and run
    `python3 scripts/resolve.py ledger.json`. Malicious is proven when what stands, neither retracted nor covered, scores 3 or more and an alert is at High
    confidence or an observation stands beyond the alerts (one that only restates an alert counts as it);
-   Benign at 3 or more *and* every Medium or High Malicious observation retracted or covered; the verdict and
-   confidence follow the §2.4 table (confidence is the strongest carrying observation, never an average; on
-   a proven Malicious side step 11 applies this rule again at confirmation). If neither side is proven, run the remaining discriminating
-   queries, listed or added. **No clock closes a Case.** When no query is left that you can run
+   Benign at 3 or more *and* every Medium or High Malicious observation retracted or covered. The script
+   prints the verdict and its confidence (§2.4) and says why the confidence moved a level; never set it by
+   judgment. If neither side is proven, investigate what stands: enrich each new entity a standing
+   observation brings (an address, a hash, an account, a command), search for it across the environment,
+   compare it with its own history, and read a command for what it does. **No clock closes a Case.** When no query is left that you can run
    (`no_query_left`), or the budget allows none (`budget_exhausted`), name in the ledger's `questions`
    the questions whose answers could prove a side, each with who can answer it (`asked_of`,
    `asked_at`), and run the script again: the outcome is **On Hold**, verdict Unknown (0), and the

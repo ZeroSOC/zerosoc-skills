@@ -5,7 +5,7 @@ last_updated: 2026-10-23
 license: Apache-2.0
 status: draft
 ---
-<!-- generated from zerosoc-framework@555e891337c8 : 06-Deliverables/investigation_note.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@a11661415f3f : 06-Deliverables/investigation_note.md — do not edit; regenerate with tools/build_references.py -->
 
 # Investigation Note
 

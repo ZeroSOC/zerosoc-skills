@@ -1,7 +1,31 @@
 # Changelog
 
-## Unreleased
+## v0.6.0 (2026-11-30) — conforms to zerosoc-framework@a116614
 
+Everything since `v0.5.0`, with the framework pin moved from `555e891` to `a116614` (verdict
+confidence from what decides it; covered observations leave the count).
+
+**Breaking, for an implementation moving from `v0.5.0`.**
+
+- **`scoring` has a fourth reason, `covered`.** A host that validates the reasons as a closed list
+  (`no-information`, `same-evidence`, `restates-alert`) must accept it.
+- **Verdict confidence moves.** The same ledger can resolve at a different confidence, and a True
+  Positive can become *neither proven*: see the entries below.
+
+- **A verdict's confidence moves one level each way** (§2.4, as §1.5 leaving triage). `resolve.py`
+  starts a True Positive from the highest standing Malicious observation, raises it for standing
+  alerts of different types or techniques or for two or more independent Malicious observations at
+  Medium or High beyond the alerts, and lowers it while Benign observations stand. A Benign close
+  rises for two or more independent Benign observations at Medium or High and drops for residual Low
+  Malicious observations. The output says why in `confidence_notes`.
+- **A triage Close is as sure as its least explained alert.** `triage_decide.py` gives each alert
+  the confidence of the strongest Benign observation covering it, one level higher when two or more
+  independent ones at Medium or High cover it, and the Close the lowest of these
+  (`coverage[].explained_at`). A promotion rises for findings beyond the alerts only when two or
+  more are at Medium or High.
+- **A Case neither side proves investigates what stands** (investigation step 8): each new entity a
+  standing observation brings is enriched, searched across the environment and compared with its
+  own history, and a command is read for what it does, before the Case goes On Hold.
 - **A covered Malicious observation leaves the count.** `resolve.py` no longer adds it to the
   Malicious score, lets it prove Malicious, or takes a True Positive's confidence from it; the output
   lists it under `covered_malicious` and its `scoring` reason is `covered`. A `covered` mark holds only
