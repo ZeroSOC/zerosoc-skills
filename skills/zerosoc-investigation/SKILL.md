@@ -125,14 +125,16 @@ per Case: the playbook the script prints.
    indicative (§1.5): run the ones that bear on the Case, record each you run as the Observation it produced,
    and leave the rest alone.
 7. **Mark coverage.** When the Benign explanation accounts for a Medium or High Malicious observation, set
-   `covered: true` on it; uncovered Low Malicious observations never block a Benign verdict, they lower its
+   `covered: true` on it. A covered observation leaves the Malicious count, and the mark holds only as a
+   triage Close covers an alert: a High one needs a Benign High, a Medium or Low one Benign weights that
+   add up to more. Uncovered Low Malicious observations never block a Benign verdict, they lower its
    confidence and are listed as residual observations.
 8. **Resolve**, after reading the Case again (§1.1.6, §2.2.4): an alert that joined it since you read it is
    investigated here and never sent back to triage. Type it and add it as in step 2, extend the queries to
    what it adds, and judge whether it changes the verdict: a repeat of an alert type or technique the Case
    already holds adds little, a new technique shows the attacker progressing along the attack path, and a
    new targeted entity may be lateral movement. Then give the ledger its `alerts` (each alert's id and own confidence) and run
-   `python3 scripts/resolve.py ledger.json`. Malicious is proven at a score of 3 or more when an alert is at High
+   `python3 scripts/resolve.py ledger.json`. Malicious is proven when what stands, neither retracted nor covered, scores 3 or more and an alert is at High
    confidence or an observation stands beyond the alerts (one that only restates an alert counts as it);
    Benign at 3 or more *and* every Medium or High Malicious observation retracted or covered; the verdict and
    confidence follow the §2.4 table (confidence is the strongest carrying observation, never an average; on

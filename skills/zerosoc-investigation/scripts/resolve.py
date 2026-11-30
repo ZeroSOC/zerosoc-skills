@@ -51,7 +51,12 @@ proven the verdict is Benign (5) when the Benign observation of the highest conf
 condition and no False Positive one is named at that confidence, False Positive (1) otherwise — the rule of
 Detection & Analysis §1.5, which §2.4 applies to the same two verdicts. --benign-kind is read only for a
 ledger whose observations carry no "condition" key, written before it existed.
-"covered" on a Malicious observation means the Benign explanation accounts for it (§2.4 coverage). Observations
+"covered" on a Malicious observation means the Benign explanation accounts for it (§2.4 coverage). A covered
+observation leaves the count, like a retracted one: it adds nothing to the Malicious score, does not prove
+Malicious, and does not set a True Positive's confidence; "covered_malicious" lists them. A mark counts only
+where the Benign side could cover the observation as triage covers an alert (§1.5): a High one needs a
+Benign observation at High, a Medium or Low one Benign weights that add up to more than its own. The marks
+it cannot pay for are listed in "covered_unpaid", and those observations stand. Observations
 that share an "artifact" on the same side count once, and so do alert observations of the same "alert_type"
 on the same "entity" (§1.1).
 No clock closes a Case (§2.4). When neither side is proven, the outcome is "Neither proven" while the
@@ -76,7 +81,7 @@ retracted) and of those the score counts, once the ones that carry no informatio
 type on one entity, or one artifact, counts once; a Note quotes it rather than recounting. "scoring" says how
 each standing observation entered its side's score, in ledger order: "weight" and "confidence" where it is
 counted (the weights of a side add up to its score; "capped_by_alert" where the alert it restates capped it,
-"counts_for" the observations counted as this one), else "reason": "no-information", "same-evidence" or
+"counts_for" the observations counted as this one), else "reason": "covered", "no-information", "same-evidence" or
 "restates-alert", with "same_as" the observation it counts as and, for a restatement, its "alert".
 "reach" is assessed once Malicious is proven, before anything else at confirmation (§2.5): the activity
 reached the environment when something landed on a device, ran, persisted, was delivered to a person, or
@@ -346,7 +351,7 @@ def proof_beyond(mal, ledger):
             " (Detection & Analysis §2.4)")
 
 
-def scoring(standing, weightless, aligned, active, folded):
+def scoring(standing, weightless, aligned, active, folded, covered=()):
     """How each standing observation entered its side's score, in ledger order: its weight where it is
     counted, else why not. The weights of one side add up to its score. A counted one carries the
     confidence it was weighed at, which an alert it restates can cap and an observation counted as
@@ -354,11 +359,14 @@ def scoring(standing, weightless, aligned, active, folded):
     by_id = {g["id"]: g for g in aligned}
     kept = {g["id"]: g for g in active}
     aside = {f["id"] for f in weightless}
+    explained = {f["id"] for f in covered}
     out = []
     for f in standing:
         rec = {"id": f["id"], "side": f["side"]}
         g = by_id.get(f["id"])
-        if f["id"] in aside or g is None:
+        if f["id"] in explained:
+            rec.update(weight=0, counted=False, reason="covered")
+        elif f["id"] in aside or g is None:
             rec.update(weight=0, counted=False, reason="no-information")
         elif f["id"] in folded:
             rec.update(weight=0, counted=False, same_as=folded[f["id"]],
@@ -377,6 +385,21 @@ def scoring(standing, weightless, aligned, active, folded):
     return out
 
 
+def explained(active, ben):
+    """§2.4 with §1.5's arithmetic: the Malicious observations a "covered" mark takes out of the count, and
+    the marks the Benign side cannot pay for. A High one is explained only where a Benign observation at High
+    stands; a Medium or Low one only where the Benign weights add up to more than its own."""
+    high = any(f["confidence"] == "High" for f in ben)
+    total = sum(W[f["confidence"]] for f in ben)
+    covered, unpaid = [], []
+    for f in active:
+        if f["side"] != "Malicious" or not f.get("covered"):
+            continue
+        paid = high if f["confidence"] == "High" else total > W[f["confidence"]]
+        (covered if paid else unpaid).append(f)
+    return covered, unpaid
+
+
 def resolve(ledger):
     standing = [f for f in ledger.get("observations", []) if not f.get("retracted") and f.get("side") in ("Malicious", "Benign")]
     attacks = techniques(ledger, standing)
@@ -387,22 +410,27 @@ def resolve(ledger):
     aligned = as_alerts([f for f in standing if f not in weightless], ledger, empty)
     folded = {}
     active = dedupe(aligned, folded)
-    mal = [f for f in active if f["side"] == "Malicious"]
+    # a Malicious observation the Benign explanation accounts for leaves the count: the score, the proof
+    # and a True Positive's confidence rest on what the explanation leaves standing (§2.4)
     ben = [f for f in active if f["side"] == "Benign"]
+    covered, unpaid = explained(active, ben)
+    mal = [f for f in active if f["side"] == "Malicious" and f not in covered]
     mal_score = sum(W[f["confidence"]] for f in mal)
     ben_score = sum(W[f["confidence"]] for f in ben)
-    uncovered_mh = [f for f in mal if f["confidence"] in ("Medium", "High") and not f.get("covered")]
-    residual_low = [f for f in mal if f["confidence"] == "Low" and not f.get("covered")]
+    uncovered_mh = [f for f in mal if f["confidence"] in ("Medium", "High")]
+    residual_low = [f for f in mal if f["confidence"] == "Low"]
     unproven = proof_beyond(mal, ledger) if mal_score >= 3 else None
     malicious_proven = mal_score >= 3 and unproven is None
     benign_proven = ben_score >= 3 and not uncovered_mh
     r = {"case_uid": ledger.get("case_uid"), "malicious_score": mal_score, "benign_score": ben_score,
          "malicious_observations": [f["id"] for f in mal], "benign_observations": [f["id"] for f in ben],
          "retracted": [f["id"] for f in ledger.get("observations", []) if f.get("retracted")],
+         "covered_malicious": [f["id"] for f in covered],
+         "covered_unpaid": [f["id"] for f in unpaid],
          "uncovered_medium_high_malicious": [f["id"] for f in uncovered_mh], "residual_low_malicious": [f["id"] for f in residual_low],
          "counted": {side: {"standing": [f["id"] for f in standing if f["side"] == side], "counted": [f["id"] for f in kept]}
                      for side, kept in (("Malicious", mal), ("Benign", ben))},
-         "scoring": scoring(standing, weightless, aligned, active, folded)}
+         "scoring": scoring(standing, weightless, aligned, active, folded, covered)}
     if unproven:
         r["malicious_not_proven"] = unproven
     if weightless:

@@ -265,6 +265,39 @@ class ResolutionRule(unittest.TestCase):
         r = inv.resolve({"observations": f})
         self.assertEqual(r["verdict_id"], 2); self.assertEqual(r["confidence"], "High")
 
+    def test_a_covered_observation_leaves_the_count(self):
+        # §2.4: the score, the proof and the confidence rest on what the explanation leaves standing
+        f = [{"id": "alert", "side": "Malicious", "confidence": "High", "covered": True, "event_refs": ["A1"]},
+             {"id": "conn", "side": "Malicious", "confidence": "Medium", "event_refs": ["E1"]},
+             {"id": "kb", "side": "Benign", "confidence": "High", "event_refs": ["KB"]}]
+        ledger = {"alerts": [{"id": "A1", "confidence": "High"}], "observations": f}
+        r = inv.resolve(ledger)
+        self.assertEqual((r["outcome"], r["malicious_score"], r["covered_malicious"]), ("Neither proven", 2, ["alert"]),
+                         "the explained alert no longer lifts a Medium reading to a proof")
+        self.assertEqual(r["uncovered_medium_high_malicious"], ["conn"], "the standing Medium still blocks the close")
+        self.assertEqual(next(s for s in r["scoring"] if s["id"] == "alert"),
+                         {"id": "alert", "side": "Malicious", "weight": 0, "counted": False, "reason": "covered"})
+        f.append({"id": "admin", "side": "Malicious", "confidence": "Medium", "event_refs": ["E2"]})
+        r = inv.resolve(ledger)
+        self.assertEqual((r["outcome"], r["malicious_score"], r["confidence"]), ("Malicious proven", 4, "Medium"),
+                         "a True Positive takes its confidence from what stands, not from the explained High alert")
+
+    def test_a_covered_mark_the_benign_side_cannot_pay_for_stands(self):
+        # §2.4 with §1.5's arithmetic: log clearing "covered" by a scope note (range scenario, Case 244)
+        f = [{"id": "alert", "side": "Malicious", "confidence": "Low", "event_refs": ["A1"]},
+             {"id": "clear", "side": "Malicious", "confidence": "High", "covered": True, "event_refs": ["E1"]},
+             {"id": "one-host", "side": "Benign", "confidence": "Medium", "event_refs": ["Q1"]},
+             {"id": "no-backup-change", "side": "Benign", "confidence": "Low", "event_refs": ["Q2"]}]
+        r = inv.resolve({"alerts": [{"id": "A1", "confidence": "Low"}], "observations": f})
+        self.assertEqual((r["outcome"], r["confidence"], r["covered_unpaid"]), ("Malicious proven", "High", ["clear"]),
+                         "a High observation is covered only by a Benign High")
+        f[3]["confidence"] = "High"
+        r = inv.resolve({"alerts": [{"id": "A1", "confidence": "Low"}], "observations": f})
+        self.assertEqual((r["covered_malicious"], r["covered_unpaid"]), (["clear"], []))
+        low = [{"id": "m", "side": "Malicious", "confidence": "Low", "covered": True, "event_refs": ["E1"]},
+               {"id": "b", "side": "Benign", "confidence": "Low", "event_refs": ["Q1"]}]
+        self.assertEqual(inv.resolve({"observations": low})["covered_unpaid"], ["m"], "a Low needs Benign weights above 1")
+
     def test_strongest_not_average(self):
         f = [{"id": "a", "side": "Malicious", "confidence": "Medium"}, {"id": "feed", "side": "Malicious", "confidence": "High"},
              {"id": "l1", "side": "Malicious", "confidence": "Low"}, {"id": "l2", "side": "Malicious", "confidence": "Low"}, {"id": "l3", "side": "Malicious", "confidence": "Low"}]

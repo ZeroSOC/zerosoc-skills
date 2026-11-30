@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **A covered Malicious observation leaves the count.** `resolve.py` no longer adds it to the
+  Malicious score, lets it prove Malicious, or takes a True Positive's confidence from it; the output
+  lists it under `covered_malicious` and its `scoring` reason is `covered`. A `covered` mark holds only
+  where the Benign side could cover the observation as triage covers an alert: a High one needs a
+  Benign High, a Medium or Low one Benign weights that add up to more. Marks it cannot pay for are
+  listed under `covered_unpaid`, and those observations stand and block a Benign verdict.
+
 ## v0.5.0 (2026-11-14) — conforms to zerosoc-framework@555e891
 
 Everything since `v0.4.1`, with the framework pin moved from `b5f4966` to `555e891`. The entries are
