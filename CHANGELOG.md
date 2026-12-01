@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.6.1 (2026-12-01) — conforms to zerosoc-framework@a116614
+
+A fix: the investigation now reads coverage the way triage does, as §2.4 requires ("covered as §1.5
+covers an alert"). Same framework pin.
+
+- **Coverage at investigation is read off the evidence.** `resolve.py` no longer reads a `covered`
+  mark the executor set. A Benign observation covers the alerts whose evidence cites an entity it is
+  `about`, the Malicious observations that name such an entity, and what its `covers` names; it
+  leaves one out only through `not_covering` with a reason. A High observation needs a covering
+  Benign (High), a Medium or Low one covering Benign weights above its own, per observation. The
+  output gives each Malicious observation's `coverage`, and a mark the evidence does not bear out is
+  listed in `covered_unpaid`. The rule is one shared script, `coverage.py`, which `triage_decide.py`
+  now reads too.
+- **A Benign close is as sure as its least explained Medium or High Malicious observation**, as a
+  triage Close is; with none, the highest Benign observation.
+- **The investigation keeps triage's coverage** (step 1): a Benign observation carries its `about`,
+  `covers` and `not_covering` into the ledger, and the ledger records the inventory's `entities`
+  (step 2). Step 7 asks for `about` on every tagged observation instead of a coverage mark.
+
+**For an implementation.** A ledger with no `entities` is read as before, marks included, and
+`coverage_note` says so: the 228 investigation ledgers recorded on a dev deployment resolve exactly as
+under `v0.6.0`. The fix applies once the host gives the ledger its `entities` and each observation its
+`about`, `covers` and `not_covering`.
+
 ## v0.6.0 (2026-11-30) — conforms to zerosoc-framework@a116614
 
 Everything since `v0.5.0`, with the framework pin moved from `555e891` to `a116614` (verdict

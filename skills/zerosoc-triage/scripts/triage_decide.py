@@ -80,6 +80,7 @@ try:
 except ImportError:
     decision_notes = neutralized = techniques_of = None
 from confidence import LEVELS, W, alert_confidence  # the shared confidence derivation (§1.5)
+from coverage import alerts_citing as citing_of, covered as is_covered, explained_at, named  # one coverage rule at both gates
 
 
 def _key(a):
@@ -138,29 +139,12 @@ CLOSED = 1
 EMIT = {1: "tuning ticket to Phase 1", 5: "exception ticket: the Knowledge Base entry proposed for a person to confirm, unless the Knowledge Base already holds it"}
 
 
-NAMES = ("name", "value", "sha256", "sha1", "md5", "upn", "account", "address")
-"""The values an inventory entity can be named by in an observation's "about"."""
-
-PREFIXES = ("sha256:", "sha1:", "md5:", "hash:", "file:", "process:", "device:", "host:", "user:", "account:",
-            "upn:", "ip:", "url:", "mailbox:")
-"""Type prefixes an executor may write before a value; the value is what names the entity."""
-
-
-def _named(value):
-    value = "" if value is None else str(value).strip().lower()
-    prefix = next((p for p in PREFIXES if value.startswith(p)), "")
-    return value[len(prefix):].strip()
+_named = named  # the shared reading (coverage.py), under the name this script used
 
 
 def alerts_citing(ledger):
     """Each value an entity of the inventory is named by -> the alerts whose evidence cites that entity."""
-    out = {}
-    for entity in ledger.get("entities") or []:
-        cited = {str(i) for i in entity.get("alert_ids") or []}
-        for field in NAMES:
-            if entity.get(field) not in (None, ""):
-                out.setdefault(_named(entity[field]), set()).update(cited)
-    return out
+    return citing_of(ledger.get("entities"))
 
 
 def alert_groups(ledger):
@@ -198,17 +182,6 @@ def covered_alerts(b, ledger, citing, groups, notes):
     return (None if legacy else named - excluded), excluded
 
 
-def explained_at(covering):
-    """How sure the explanation of one alert is (§1.5): the strongest Benign observation covering it, one
-    level higher when two or more independent ones at Medium or High cover it."""
-    if not covering:
-        return 0
-    level = max(W[b["confidence"]] for b in covering)
-    if len({b.get("artifact") or b["id"] for b in covering if W[b["confidence"]] >= 2}) >= 2:
-        level += 1
-    return min(3, level)
-
-
 def _decide(ledger):
     alerts = dedupe_alerts(ledger.get("alerts", []))
     ids = alert_ids(ledger)
@@ -232,13 +205,9 @@ def _decide(ledger):
     for a in alerts:
         same = groups.get(str(a["id"]), {str(a["id"])})
         covering = [b for b in ben if explains(b, same)]
-        if a["confidence"] == "High":
-            covered = any(b["confidence"] == "High" for b in covering)
-            rule = "High alert: needs a Benign (High) observation"
-        else:
-            total = sum(W[b["confidence"]] for b in covering)
-            covered = total > W[a["confidence"]]
-            rule = f"Benign weights {total} vs alert weight {W[a['confidence']]} (needs more)"
+        covered, rule = is_covered(a["confidence"], covering)
+        rule = ("High alert: needs a Benign (High) observation" if a["confidence"] == "High"
+                else rule.replace("vs weight", "vs alert weight"))
         coverage.append({"alert": a["id"], "confidence": a["confidence"], "covered": covered, "covering": [b["id"] for b in covering], "rule": rule,
                          "explained_at": explained_at(covering)})
     all_covered = bool(alerts) and all(c["covered"] for c in coverage)
