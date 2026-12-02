@@ -4,7 +4,7 @@
   note_elements.py --kind triage|investigation [--note note.json] [--json]
 
 The framework says which elements a Note renders and in what order, and what makes one
-non-conformant (Detection & Analysis §1.6 and §2.6). That is **structure and conformance**, and it
+non-conformant. That is **structure and conformance**, and it
 belongs with the method rather than with whatever assembled the Note last.
 
 What this script does **not** do is write the Note. The Summary, the Rationale, each Observation's
@@ -230,7 +230,7 @@ def check(note, kind=None, root=FRAMEWORK):
 
 
 def _asserted(note, alerts, observations, recorded_gaps):
-    """§1.6: each Alert Observation renders what its detection asserted. Triage keeps the Case's alerts
+    """Each Alert Observation renders what its detection asserted. Triage keeps the Case's alerts
     in "alerts"; investigation keeps them among its observations, each with its "alert_type"."""
     failures = []
     among = [f for f in observations if f.get("alert_type")]
@@ -245,7 +245,7 @@ def _asserted(note, alerts, observations, recorded_gaps):
                             "Observation renders what its detection asserted (techniques, threat, source, remediation state)")
         return failures
     read = {str(a.get("id")) for a in record["alerts"]} if record.get("alerts") else set()
-    # A deployment that declares no source profile reads nothing of §1.1 — there are no field names
+    # A deployment that declares no source profile reads nothing of what a detection asserts — there are no field names
     # to read it under — and alert_metadata.py answers with that as a visibility gap and no alerts.
     # The Note then renders no assertion because the run could gather none, and it says so where it
     # says what it could not check: a gap is the framework's answer to a source it cannot read, and

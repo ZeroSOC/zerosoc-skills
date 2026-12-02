@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What carries no information, for the decision scripts of both gates. Standard library only.
 
-Detection & Analysis §2.4: a result that yields no information carries neither side. A lookup that knows
+A result that yields no information carries neither side. A lookup that knows
 nothing of the indicator, a search that finds no approval and a lookup that was not answered learned
 nothing; a check that covered the question and found nothing, such as no child process on a covered host
 in the window, learned something and is a real observation, a scoped negative.
@@ -20,7 +20,7 @@ tools/build_references.py copies it, so the two gates apply one rule.
 """
 
 NOTE = ("the ledger names no scoped_negative_refs: every reference under no_information_refs was read as a"
-        " result that carried no information, on both sides (Detection & Analysis §2.4); if it lists a check"
+        " result that carried no information, on both sides; if it lists a check"
         " that covered the question and found nothing, move that reference to scoped_negative_refs")
 
 
@@ -49,6 +49,6 @@ def informative(f, empty):
 
 def carries_nothing(f, empty):
     """An observation that cites something, all of it results that carried no information: it is no
-    evidence for its side, Malicious or Benign (§2.4)."""
+    evidence for its side, Malicious or Benign."""
     refs_ = cited(f)
     return bool(refs_) and bool(empty) and all(r in empty for r in refs_)

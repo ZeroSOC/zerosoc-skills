@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decide a response action under the autonomy matrix of Incident Response §2.1. Standard library only.
+"""Decide a response action under the autonomy matrix. Standard library only.
 
   autonomy.py --action "isolate workstation WS-07" --confidence High [--impact High] \
               [--preset isolate-workstation] [--action-impact None|Low|Medium|High|Critical] \
@@ -40,7 +40,7 @@ no risk of acting. Each cell is the lowest confidence at which the action is app
 test compares every cell with the table of the skill's own copy of Incident Response §2.1.
 
 An organization may add approvals and remove none. --grant-up-to is the highest action impact the
-executor's autonomy grant covers, by action or at this time (Agentic Supervision §4); --no-grant says
+executor's autonomy grant covers, by action or at this time; --no-grant says
 automation or an agent holds no grant, and then every action requires approval. --reserved-class names a
 class of entities the SOC Knowledge Base reserves and the target belongs to: every containment action on
 it requires approval. --stricter-cell is the organization's own value for this cell, read only where it
@@ -49,11 +49,10 @@ is never stopped without approval.
 
 The matrix covers containment only. An eradication or recovery action that destroys what the
 organization holds (presets purge-email and wipe-reimage-delete), or a credential reset beyond the
-confirmed scope (preset mass-credential-reset), requires approval and is given no cell (Incident
-Response §3).
+confirmed scope (preset mass-credential-reset), requires approval and is given no cell.
 
 An identity action (suspending sessions, disabling an identity) targets a person's account or a service
-identity (Incident Response §1). On a host's own identity (the computer account a directory gives a joined
+identity. On a host's own identity (the computer account a directory gives a joined
 device, an operating system's built-in principal such as SYSTEM) it is **not selected**: the host is
 contained instead, by isolating it. `--target-kind` states what the target is; without it the name is read
 for what it states (a trailing `$`, a built-in principal). A target not selected exits 1.
@@ -65,13 +64,13 @@ matrix cell for the action's impact and the Incident's Impact ("Low or above", "
 `matrix_entry`, the sentences that decide it; `approval_reasons`, each with a `kind` (`matrix`: the
 action's impact, the Incident's Impact and the confidence; `proportionality`; `grant-limit`;
 `reserved-class`; `impact-not-assessed`; `safety-function`; `eradication-or-recovery`) and its `reason`;
-and, when approval is required, the five-part presentation payload of Incident Response §2.1 to fill in,
+and, when approval is required, the five-part presentation payload to fill in,
 whose third part states those reasons.
 """
 import argparse, json, sys
 
 ACTION_IMPACTS = ["None", "Low", "Medium", "High", "Critical"]
-"""The five classes of an action's impact, on the Impact scale with None below it (Incident Response §2.1)."""
+"""The five classes of an action's impact, on the Impact scale with None below it."""
 IMPACTS = ACTION_IMPACTS[1:]
 """The Incident's Impact (`impact_id` 1 to 4)."""
 CONFIDENCES = ["Low", "Medium", "High"]
@@ -151,15 +150,14 @@ SHOWN_BY_PRESET = {"isolate-workstation": "end-user-device", "disable-user-ident
 """The presets whose name states what the target is."""
 
 OUTSIDE_THE_MATRIX = {
-    "destroys": "an eradication or recovery action that destroys what the organization holds requires approval "
-                "(Incident Response §3); the matrix covers containment only",
-    "beyond-scope": "a credential reset beyond the confirmed scope requires approval (Incident Response §3); the "
+    "destroys": "an eradication or recovery action that destroys what the organization holds requires approval; "
+                "the matrix covers containment only",
+    "beyond-scope": "a credential reset beyond the confirmed scope requires approval; the "
                     "matrix covers containment only",
 }
 
 IDENTITY_ACTIONS = ("suspend-sessions", "disable-user-identity", "disable-service-identity")
-"""The presets that act on an identity: Incident Response §1 selects them for a person's account or a
-service identity only."""
+"""The presets that act on an identity, selected only for a person's account or a service identity."""
 BUILT_IN_PRINCIPALS = ("system", "localsystem", "local service", "network service", "administrators",
                        "users", "everyone", "authenticated users")
 """An operating system's own principals and groups, as a source names them as users."""
@@ -183,7 +181,7 @@ def yn(v):
 
 def action_impact_of(preset=None, kind=None, availability=None, stated=None):
     """(the action's impact class, how it was read). `stated` wins; a preset of a fixed class is that
-    class; any other containment action is rated by what its target is (Incident Response §2.1)."""
+    class; any other containment action is rated by what its target is."""
     if stated:
         return stated, "stated"
     fixed = PRESETS.get(preset) if preset else None
@@ -208,7 +206,7 @@ def classify(action, confidence, *, impact=None, preset=None, action_impact=None
     if preset in IDENTITY_ACTIONS and kind == "host":
         return {**named, "target": target, "target_kind": kind, "tier": "not selected",
                 "matrix_entry": ["a host's own identity: an identity action contains no one, and every service of "
-                                 "the host runs under it (Incident Response §1, §2.1)"],
+                                 "the host runs under it"],
                 "instead": "contain the host: isolate it (isolate-workstation; isolate-server or "
                            "isolate-domain-controller where the host serves)",
                 "record": "nothing: the action is not proposed, and no approval is requested for it"}
@@ -309,7 +307,7 @@ def main():
               f"  Confidence: {r['confidence']}  Cell: {r['cell'] or '-'}")
     print("Record: " + r["record"])
     if "presentation_payload" in r:
-        print("Presentation payload to fill in (Incident Response §2.1):")
+        print("Presentation payload to fill in:")
         for k, v in r["presentation_payload"].items():
             print(f"  {k}: {v}")
 

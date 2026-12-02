@@ -838,7 +838,7 @@
     },
     {
       "path": "alerts[].evidence[].detectionStatus",
-      "ignored": "what the sensor did at the moment of detection: detected, blocked, prevented. It travels with the evidence row the inventory builds, and reaches the Case only inside an Observation that cites it; the state the method reads for §1.5 is remediationStatus"
+      "ignored": "what the sensor did at the moment of detection: detected, blocked, prevented. It travels with the evidence row the inventory builds, and reaches the Case only inside an Observation that cites it; the remediation state the method reads is remediationStatus"
     },
     {
       "path": "alerts[].evidence[].createdDateTime",
@@ -1204,7 +1204,7 @@
       "description": {
         "type": "string",
         "from": "description",
-        "description": "The source's own narrative of the incident, seeded from the alert that raised it. It says what the incident is about in the source's words, which the per-alert descriptions do not give on their own, so triage reads it as an input the source asserts. It is the source's account and never the Case's: the Case's account is its Notes. A description the executor itself wrote there (its Note and the Case, written back for the analysts who work in the source) is not the source's account and is not read as one (Detection & Analysis §1.1)."
+        "description": "The source's own narrative of the incident, seeded from the alert that raised it. It says what the incident is about in the source's words, which the per-alert descriptions do not give on their own, so triage reads it as an input the source asserts. It is the source's account and never the Case's: the Case's account is its Notes. A description the executor itself wrote there (its Note and the Case, written back for the analysts who work in the source) is not the source's account and is not read as one."
       },
       "summary": {
         "type": "string",

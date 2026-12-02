@@ -2,7 +2,7 @@
 """Which Benign observations cover which Malicious ones, for the decision scripts of both gates.
 Standard library only.
 
-Detection & Analysis §1.5 covers an alert, and §2.4 a Malicious observation "as §1.5 covers an alert":
+An alert or a Malicious observation is covered at both gates by one rule:
 a High one only by a `Benign (High)` observation that covers it, a Medium or Low one only by Benign
 observations that cover it whose weights sum to more than its own. Which Benign observation covers
 what is read off the evidence, not chosen: "about" (and "artifact") name the entities a Benign
@@ -79,7 +79,7 @@ def exclusions(b, notes):
 
 
 def covered(confidence, covering):
-    """§1.5's arithmetic for one alert or Malicious observation: (covered, the rule as it applied)."""
+    """The coverage arithmetic for one alert or Malicious observation: (covered, the rule as it applied)."""
     if confidence == "High":
         return any(b["confidence"] == "High" for b in covering), "High: needs a Benign (High) observation"
     total = sum(W[b["confidence"]] for b in covering)
@@ -87,7 +87,7 @@ def covered(confidence, covering):
 
 
 def explained_at(covering):
-    """How sure the explanation of one alert or observation is (§1.5): the strongest Benign observation
+    """How sure the explanation of one alert or observation is: the strongest Benign observation
     covering it, one level higher when two or more independent ones at Medium or High cover it."""
     if not covering:
         return 0

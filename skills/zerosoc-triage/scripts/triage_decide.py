@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the triage decision rule of Detection & Analysis §1.5 to an observations ledger. Standard library only.
+"""Apply the triage decision rule to an observations ledger. Standard library only.
 
   triage_decide.py ledger.json [--close-as fp|benign] [--json]
 
@@ -10,7 +10,7 @@ Ledger (JSON):
   "alerts":   [{"id": "DF-1", "type": "Credential dumping", "entity": "host-1", "confidence": "High"|null,
                 "severity": "High", "technique": "T1003"}],
   "detection_metadata": {...},   the output of scripts/alert_metadata.py: what each Alert's detection
-                                 asserts (§1.1), the remediation the source already performed, and the
+                                 asserts, the remediation the source already performed, and the
                                  assertions it did not supply
   "observations": [{"id": "O1", "alert": "DF-1"|absent, "desc": "...", "side": "Malicious"|"Benign"|null, "confidence": "Low|Medium|High",
                 "about": ["<entity name or hash>"], "covers": ["DF-1"],
@@ -27,22 +27,22 @@ Ledger (JSON):
 }
 Alerts are the first Malicious observations at the tool's confidence, or at the level their severity maps to.
 "attacks" on a Malicious observation are the techniques it shows. The rule does not read them, and the triage
-ledger holds none for the Case: the Incident's techniques are assessed at confirmation (§2.5).
+ledger holds none for the Case: the Incident's techniques are assessed at confirmation.
 The observations may list them too, numbered O1, O2, ... as the Note numbers them, each naming its alert in
 "alert": the rule reads an alert once, from "alerts". An "alert" that names no alert of "alerts" is ignored.
 The confidence leaving triage rises on independent alerts of different types **or techniques**, which are
 the techniques the detections named. The coverage rule itself is unchanged: what the source already
 neutralized is reported with the decision and never weighed into it — a block is a response, not an
-explanation. What a source recommends is indicative (§1.5): a recommendation the run made nothing of
+explanation. What a source recommends is indicative: a recommendation the run made nothing of
 holds nothing up.
 "event_refs" are the events an observation rests on: a Malicious observation that cites nothing but one alert
 of the ledger (its own id and the ids merged into it) says of that alert what its detection asserted — it
-**restates** it (§1.5), is set aside however it is tagged, and is reported under "restated_alerts". One that
+**restates** it, is set aside however it is tagged, and is reported under "restated_alerts". One that
 cites a check's result, an item of the alert's own evidence it read further, or two or more alerts it
 relates, stands beyond the alerts. "no_information_refs" are the results that carried no information (a
 lookup that knows nothing of the indicator, a search that finds no approval, a lookup not answered) and
 "scoped_negative_refs" the checks that covered the question and found nothing, which are cited like any
-other result (§2.4). An observation is read without the first kind, on either side: one that rests on them
+other result. An observation is read without the first kind, on either side: one that rests on them
 alone carries no weight, Benign or Malicious, covers nothing and is reported under "no_information", and a
 Malicious one that rests on them and an alert restates the alert. A reference is one kind or the other,
 never both. A ledger with no "scoped_negative_refs" key is read the same way, and "no_information_note" says
@@ -50,14 +50,14 @@ so (scripts/no_information.py). "first_seen" is when the thing it reports
 happened (not when the observation was made) and "timeline" flags it for the Case Timeline: this rule reads
 neither, and note_elements.py and timeline.py read them from this same ledger.
 "condition" on a Benign observation is the kind of the playbook condition it named, read off the list the
-condition belongs to (Playbook Architecture §4.1) — never a kind the executor labelled itself. The verdict a
-Close carries is the rule's (§1.5): Benign (5) when the covering observation of the highest confidence names a
+condition belongs to — never a kind the executor labelled itself. The verdict a
+Close carries is the rule's: Benign (5) when the covering observation of the highest confidence names a
 Benign condition, False Positive (1) otherwise — both kinds at that confidence, or no condition named at all.
 --close-as is read only for a ledger whose observations carry no "condition" key, written before it existed.
 A Close states "severity_id" 1 (Informational), whichever verdict it carries: every closing verdict other
-than an Incident sets the Case's severity to it (Definitions §7), so that a closed Case is never read as a
+than an Incident sets the Case's severity to it, so that a closed Case is never read as a
 live one, and the source's own severity stays in the Case's `vendor_attributes`. A Promote states none: the
-severity of an open Case is the one triage validated (§1.4).
+severity of an open Case is the one triage validated.
 Observations with side null are context and do not score.
 Which alerts a Benign observation covers is read off the evidence, not chosen: "about" (and "artifact") name
 the entities of "entities" it rests on, by any value the inventory holds for them (a name, a hash, a sign-in
@@ -79,12 +79,12 @@ try:
     from alert_metadata import decision_notes, neutralized, techniques_of
 except ImportError:
     decision_notes = neutralized = techniques_of = None
-from confidence import LEVELS, W, alert_confidence  # the shared confidence derivation (§1.5)
+from confidence import LEVELS, W, alert_confidence  # the shared confidence derivation
 from coverage import alerts_citing as citing_of, covered as is_covered, explained_at, named  # one coverage rule at both gates
 
 
 def _key(a):
-    """Same type on the same entity is one alert to the rule (§1.5)."""
+    """Same type on the same entity is one alert to the rule."""
     return (a.get("type", "").strip().lower(), a.get("entity", "").strip().lower())
 
 
@@ -112,13 +112,13 @@ def restates_alerts(f, ids, empty=frozenset()):
     """A Malicious observation that cites one alert and nothing else says of it what its detection already
     asserted: the alert is weighed by the coverage rule and is not counted twice as evidence beyond itself.
     One that cites two alerts relates them, and one that cites an evidence item or a check's result read
-    something the detection did not state — both stand beyond the alerts (§1.5)."""
+    something the detection did not state — both stand beyond the alerts."""
     refs = no_information.informative(f, empty)
     return bool(refs) and all(r in ids for r in refs) and len({ids[r] for r in refs}) == 1
 
 
 def close_verdict(covering):
-    """§1.5: the verdict a Close carries, from the conditions the covering Benign observations named.
+    """The verdict a Close carries, from the conditions the covering Benign observations named.
 
     The covering observation of the highest confidence decides: Benign (5) when it names a Benign
     condition and no False Positive one is named at that confidence; False Positive (1) otherwise —
@@ -134,7 +134,7 @@ def close_verdict(covering):
 
 
 CLOSED = 1
-"""The severity a Close states: Informational, at every closing verdict other than an Incident (Definitions §7)."""
+"""The severity a Close states: Informational, at every closing verdict other than an Incident."""
 
 EMIT = {1: "tuning ticket to Phase 1", 5: "exception ticket: the Knowledge Base entry proposed for a person to confirm, unless the Knowledge Base already holds it"}
 
@@ -225,7 +225,7 @@ def _decide(ledger):
         result["coverage_note"] = "; ".join(notes)
     if ledger.get("duplicate_of"):
         result.update(decision="Close", verdict_id=10, verdict="Duplicate", severity_id=CLOSED, master_case_uid=ledger["duplicate_of"],
-                      reminder="Duplicate only if all four §1.5 criteria were validated: matching core entities, overlapping timeline, active assignment, evidence merged.")
+                      reminder="Duplicate only if all four criteria were validated: matching core entities, overlapping timeline, active assignment, evidence merged.")
     elif close_ok:
         covering_ids = {i for c in coverage for i in c["covering"]}
         verdict_id, verdict = close_verdict([b for b in ben if b["id"] in covering_ids])
@@ -241,7 +241,7 @@ def _decide(ledger):
         if not all_covered: why.append("not every alert is covered: " + ", ".join(c["alert"] for c in coverage if not c["covered"]))
         if not alerts: why.append("no alert in the Case")
         result.update(decision="Promote", verdict_id=0, verdict="none (promoted Cases carry no verdict)", why=why)
-    # confidence (§1.5): on a Close, the least explained alert; on a Promote, the confidence leaving triage
+    # confidence: on a Close, the least explained alert; on a Promote, the confidence leaving triage
     if alerts and close_ok and not ledger.get("duplicate_of"):
         weakest = min(coverage, key=lambda c: c["explained_at"])
         level = weakest["explained_at"]
@@ -272,7 +272,7 @@ def _decide(ledger):
 
 
 def decide(ledger):
-    """The §1.5 decision, with the evidence inventory and what the detection asserts read at the gate.
+    """The triage decision, with the evidence inventory and what the detection asserts read at the gate.
 
     The coverage rule is untouched by either: an incomplete inventory is reported beside the
     decision, and what the source recommends is indicative and holds nothing up.

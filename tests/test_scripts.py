@@ -1827,7 +1827,7 @@ class Procedures(unittest.TestCase):
     def test_an_undecided_case_is_held_and_no_step_names_a_clock(self):
         # DD-34: the investigation has no clock to start, and step 8 holds an undecided Case with its questions
         text = " ".join(self.read("zerosoc-investigation").split())
-        step = text[text.index("8. **Resolve**"):text.index("9. **Re-classify on evidence drift**")]
+        step = text[text.index("8. **Resolve**"):text.index("9. **Re-classify on evidence drift")]
         self.assertIn("**No clock closes a Case.**", step)
         self.assertLess(step.index("`questions`"), step.index("**On Hold**"))
         self.assertLess(step.index("**On Hold**"), step.index("**Insufficient Data** (7) only when"))

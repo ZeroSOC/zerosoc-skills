@@ -2,7 +2,7 @@
 """The confidence an alert carries as a triage Observation, and the weights the rule reads it by.
 Standard library only.
 
-Detection & Analysis §1.5: an alert is weighed at the confidence its tool assigned, or, when the
+An alert is weighed at the confidence its tool assigned, or, when the
 tool gives none, at the level its severity maps to. The source's remediation never lowers that
 confidence, so a detection the source attributes to a malware family — high-fidelity however low the
 severity it gave a threat it prevented — floors at Medium when the tool gives none. It reads High

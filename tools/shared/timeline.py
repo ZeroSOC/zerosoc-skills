@@ -3,8 +3,7 @@
 
   timeline.py ledger.json [--t0 <time>] [--json]
 
-The timeline says **what happened**, and is a reconstruction rather than a listing (Case Schema §3,
-§5): the Alerts, the actions the Observations establish (the adversary's, where there is one) and
+The timeline says **what happened**, and is a reconstruction rather than a listing: the Alerts, the actions the Observations establish (the adversary's, where there is one) and
 the response actions that ran, a remediation the source performed included, ordered by **when the
 thing happened** rather than when it was recorded. The work on the Case is not on it: a check or a
 query is the Observation it produced, and an acknowledgment, a promotion or a change of assignee is a
