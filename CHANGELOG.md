@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased — conforms to zerosoc-framework@673b852
+## v0.6.2 (2026-12-03) — conforms to zerosoc-framework@673b852
 
-Wording only; no rule changes.
+The instructions state each rule where it applies; no rule changes and no script behaviour changes.
 
 - **The skills state each instruction where it applies.** The instructions, rules, script docstrings
   and printed notes no longer point to a framework section for a rule: the rule is written in place,
@@ -11,6 +11,11 @@ Wording only; no rule changes.
   instead of a `covered` mark the script no longer reads (#110).
 - **Framework pin to `673b852`**: the framework's own text states the rule it applies instead of
   pointing to another section; the references are regenerated.
+
+**For an implementation.** The rules files are given to an executor as they stand, so `rules/tag.md`
+now asks for `about`, `covers` and `not_covering` links: the coverage links an implementation already
+collects. No output field changes; `malicious_not_proven` loses its trailing section reference, and
+the rest of its text is unchanged.
 
 ## v0.6.1 (2026-12-01) — conforms to zerosoc-framework@a116614
 
