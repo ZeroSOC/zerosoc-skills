@@ -31,7 +31,8 @@
         "process_chain.py",
         "note_elements.py",
         "timeline.py",
-        "no_information.py"
+        "no_information.py",
+        "coverage.py"
       ]
     },
     "zerosoc-investigation": {
@@ -56,7 +57,8 @@
         "process_chain.py",
         "note_elements.py",
         "timeline.py",
-        "no_information.py"
+        "no_information.py",
+        "coverage.py"
       ]
     },
     "zerosoc-response": {

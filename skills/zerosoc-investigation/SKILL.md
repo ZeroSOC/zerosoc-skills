@@ -3,7 +3,7 @@ name: zerosoc-investigation
 description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b). Selects the Investigation and Response playbook by candidate Incident Category, verifies or retracts the triage observations, runs discriminating validation queries tagged Malicious or Benign with a confidence, resolves the verdict by score and coverage, tells an Incident from a near miss by whether the activity reached the environment, and produces the Investigation Note plus the Investigation to Response contract or the closure verdict. Use for a Case promoted at triage or opened by threat hunting.
 license: Apache-2.0
 metadata:
-  version: "0.6.0"
+  version: "0.6.1"
   framework: "zerosoc-framework@a116614 (2026-11-30)"
   status: draft
   author: ZeroSOC
@@ -50,7 +50,8 @@ per Case: the playbook the script prints.
    observations they were weighed against), the alert type it gave each alert, and the candidate Incident
    Categories it proposed. Create `ledger.json` (format in `scripts/resolve.py`) with every tagged
    Observation of the Note, its side, confidence, source artifact and event reference, the Case
-   `severity`, and `at` on every observation as it is added. Alert observations carry
+   `severity`, and `at` on every observation as it is added. A Benign observation keeps its `about`,
+   `covers` and `not_covering` from triage, so what it covered there it covers here. Alert observations carry
    their `alert_type` and `entity`, so the same type on the same entity counts once in the score. Carry
    the ledger's `source_profile` object across and refresh it with
    `python3 scripts/source_profile.py --bindings zerosoc.capabilities.json --json`: a local override of the
@@ -62,7 +63,7 @@ per Case: the playbook the script prints.
    `python3 scripts/evidence_inventory.py evidence.json --source-count N` (N: the distinct evidence items
    the source shows for the Case, not its rows per alert; `--source-basis reproduction` when a tool rebuilt
    N from the same evidence, which leaves a match unverified). Record the printed `evidence_inventory` object
-   in the ledger; extract what is missing before scoring. For a hunt-opened Case the inventory is what
+   in the ledger, and its `entities` (`--json`) as the ledger's `entities`: coverage is read off them; extract what is missing before scoring. For a hunt-opened Case the inventory is what
    the hunt collected, and N is unverified.
    When it holds processes, rebuild the lineage with `python3 scripts/process_chain.py evidence.json --alerts alerts.json`
    (one tree per device, every process once under its ancestors, each naming its alerts by the legend's labels
@@ -124,17 +125,21 @@ per Case: the playbook the script prints.
    thing is elsewhere — are exactly what the validation queries answer. The source's recommended actions are
    indicative (§1.5): run the ones that bear on the Case, record each you run as the Observation it produced,
    and leave the rest alone.
-7. **Mark coverage.** When the Benign explanation accounts for a Medium or High Malicious observation, set
-   `covered: true` on it. A covered observation leaves the Malicious count, and the mark holds only as a
-   triage Close covers an alert: a High one needs a Benign High, a Medium or Low one Benign weights that
-   add up to more. Uncovered Low Malicious observations never block a Benign verdict, they lower its
-   confidence and are listed as residual observations.
+7. **Name what each observation is about.** Coverage is read off the evidence, as at triage (§2.4 covers a
+   Malicious observation as §1.5 covers an alert). Name in `about` the entities each Benign and each
+   Malicious observation rests on, by a value the inventory holds for them (a hash, a name, an account,
+   an address): a Benign observation covers every alert citing one of them and every Malicious observation
+   naming one. Add to its `covers` what it explains that shares no entity with it, and leave out what it
+   names but does not explain through `not_covering`, each with the reason. A High observation is covered
+   only by a Benign (High) observation that covers it, a Medium or Low one by covering Benign weights that
+   add up to more. A covered observation leaves the Malicious count. Uncovered Low Malicious observations
+   never block a Benign verdict, they lower its confidence and are listed as residual observations.
 8. **Resolve**, after reading the Case again (§1.1.6, §2.2.4): an alert that joined it since you read it is
    investigated here and never sent back to triage. Type it and add it as in step 2, extend the queries to
    what it adds, and judge whether it changes the verdict: a repeat of an alert type or technique the Case
    already holds adds little, a new technique shows the attacker progressing along the attack path, and a
    new targeted entity may be lateral movement. Then give the ledger its `alerts` (each alert's id and own confidence) and run
-   `python3 scripts/resolve.py ledger.json`. Malicious is proven when what stands, neither retracted nor covered, scores 3 or more and an alert is at High
+   `python3 scripts/resolve.py ledger.json`; it prints what covers each Malicious observation. Malicious is proven when what stands, neither retracted nor covered, scores 3 or more and an alert is at High
    confidence or an observation stands beyond the alerts (one that only restates an alert counts as it);
    Benign at 3 or more *and* every Medium or High Malicious observation retracted or covered. The script
    prints the verdict and its confidence (§2.4) and says why the confidence moved a level; never set it by

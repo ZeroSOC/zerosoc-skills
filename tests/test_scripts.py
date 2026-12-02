@@ -372,6 +372,105 @@ class ResolutionRule(unittest.TestCase):
         self.assertEqual(inv.resolve({"observations": f})["malicious_score"], 2)
 
 
+def _investigated(*observations, entities=None):
+    """The lab Case of #59 at investigation: the antivirus prevention (Low) and the behavioural alert (High),
+    each the alert observation of its own alert, with the observations given after them."""
+    ledger = _lab_case()
+    ledger["alerts"] = [{"id": "AV", "confidence": "Low"}, {"id": "HO", "confidence": "High"}]
+    ledger["observations"] = [{"id": "O1", "side": "Malicious", "confidence": "Low", "event_refs": ["AV"]},
+                              {"id": "O2", "side": "Malicious", "confidence": "High", "event_refs": ["HO"]},
+                              *observations]
+    if entities is not None:
+        ledger["entities"] = entities
+    return ledger
+
+
+class InvestigationCoverageReadOffTheEvidence(unittest.TestCase):
+    """§2.4 point 2: a Malicious observation is covered "as §1.5 covers an alert", by the Benign observations
+    that cover it, read off the evidence as at triage, never by a mark the executor sets."""
+
+    def test_a_medium_file_event_does_not_cover_the_high_alert(self):
+        # framework #88 item 8: the Benign (Medium) file event closed a High "human-operated activity" alert
+        r = inv.resolve(_investigated({"id": "O3", "side": "Benign", "confidence": "Medium", "about": [SHA],
+                                       "event_refs": ["Q1"]},
+                                      {"id": "O4", "side": "Benign", "confidence": "Medium", "about": ["host-1"],
+                                       "event_refs": ["Q2"]}))
+        self.assertEqual({c["observation"]: c["covered"] for c in r["coverage"]}, {"O1": True, "O2": False})
+        self.assertEqual((r["outcome"], r["verdict_id"]), ("Malicious proven", 2))
+
+    def test_the_test_files_hash_covers_both_alerts_that_name_it(self):
+        r = inv.resolve(_investigated({"id": "O3", "side": "Benign", "confidence": "High", "about": [SHA],
+                                       "condition": "benign", "event_refs": ["Q1"]}))
+        self.assertEqual([c["covering"] for c in r["coverage"]], [["O3"], ["O3"]])
+        self.assertEqual((r["outcome"], r["confidence"]), ("Benign proven", "High"))
+
+    def test_a_mark_is_not_coverage(self):
+        ledger = _investigated({"id": "O3", "side": "Benign", "confidence": "High", "about": ["unrelated.exe"],
+                                "event_refs": ["Q1"]})
+        ledger["observations"][1]["covered"] = True
+        r = inv.resolve(ledger)
+        self.assertEqual((r["outcome"], r["covered_unpaid"]), ("Malicious proven", ["O2"]))
+        self.assertIn("O2", r["coverage_note"])
+
+    def test_a_finding_beyond_the_alerts_is_covered_by_what_names_the_same_entity(self):
+        # Case 239's shape: the script the alert's task ran is explained by the deployment that names it
+        ledger = _investigated(
+            {"id": "O3", "side": "Malicious", "confidence": "Medium", "about": ["C:\\Program Files\\Vendor\\nd.ps1"],
+             "event_refs": ["Q1"]},
+            {"id": "O4", "side": "Benign", "confidence": "High", "about": [SHA, "c:\\program files\\vendor\\nd.ps1"],
+             "condition": "benign", "event_refs": ["KB-1"]})
+        r = inv.resolve(ledger)
+        self.assertEqual({c["observation"]: c["covering"] for c in r["coverage"]}, {"O1": ["O4"], "O2": ["O4"], "O3": ["O4"]})
+        self.assertEqual(r["outcome"], "Benign proven")
+        ledger["observations"][3]["not_covering"] = [{"observation": "O3", "reason": "the record names another script"}]
+        r = inv.resolve(ledger)
+        self.assertEqual((r["outcome"], r["uncovered_medium_high_malicious"]), ("Neither proven", ["O3"]))
+
+    def test_an_entity_is_named_by_any_value_the_inventory_holds_for_it(self):
+        r = inv.resolve(_investigated(
+            {"id": "O3", "side": "Malicious", "confidence": "Medium", "about": [f"sha256:{SHA}"], "event_refs": ["Q1"]},
+            {"id": "O4", "side": "Benign", "confidence": "High", "about": ["eicar-scenario.com"], "event_refs": ["Q2"]}))
+        self.assertEqual(r["coverage"][2]["covering"], ["O4"])
+
+    def test_covers_names_an_observation_or_its_alert(self):
+        for named in ("O2", "HO"):
+            r = inv.resolve(_investigated({"id": "O3", "side": "Benign", "confidence": "High", "covers": [named],
+                                           "event_refs": ["Q1"]}))
+            self.assertEqual({c["observation"]: c["covered"] for c in r["coverage"]}, {"O1": False, "O2": True}, named)
+
+    def test_a_medium_or_low_one_needs_benign_weights_above_its_own(self):
+        # Case 244's shape: log clearing "covered" by a scope note; a Medium one is not covered by a Medium alone
+        clear = {"id": "O3", "side": "Malicious", "confidence": "Medium", "about": ["security.evtx"], "event_refs": ["Q1"]}
+        scope = {"id": "O4", "side": "Benign", "confidence": "Medium", "about": ["security.evtx"], "event_refs": ["Q2"]}
+        r = inv.resolve(_investigated(dict(clear), dict(scope), entities=[]))
+        self.assertEqual(r["coverage"][2]["rule"], "Benign weights 2 vs weight 2 (needs more)")
+        self.assertFalse(r["coverage"][2]["covered"])
+        r = inv.resolve(_investigated(dict(clear), dict(scope),
+                                      {"id": "O5", "side": "Benign", "confidence": "Low", "about": ["security.evtx"],
+                                       "event_refs": ["Q3"]}, entities=[]))
+        self.assertTrue(r["coverage"][2]["covered"])
+
+    def test_a_benign_close_is_as_sure_as_its_least_explained_observation(self):
+        ledger = _investigated(
+            {"id": "O3", "side": "Malicious", "confidence": "Medium", "about": ["10.0.0.5"], "event_refs": ["Q1"]},
+            {"id": "O4", "side": "Benign", "confidence": "High", "about": [SHA], "event_refs": ["Q2"]},
+            {"id": "O5", "side": "Benign", "confidence": "Medium", "about": ["10.0.0.5"], "event_refs": ["Q3"]},
+            {"id": "O6", "side": "Benign", "confidence": "Low", "about": ["10.0.0.5"], "event_refs": ["Q4"]})
+        r = inv.resolve(ledger)
+        self.assertEqual((r["outcome"], r["confidence"]), ("Benign proven", "Medium"),
+                         "the address is explained at Medium, the alerts at High")
+        ledger["observations"][5]["confidence"] = "Medium"
+        self.assertEqual(inv.resolve(ledger)["confidence"], "High", "two independent Medium explanations raise it")
+
+    def test_a_ledger_with_no_entities_reads_the_marks_as_before_and_says_so(self):
+        f = [{"id": "alert", "side": "Malicious", "confidence": "High", "covered": True},
+             {"id": "agent", "side": "Benign", "confidence": "High"}]
+        r = inv.resolve({"observations": f})
+        self.assertEqual(r["outcome"], "Benign proven")
+        self.assertNotIn("coverage", r)
+        self.assertIn("names no entities", r["coverage_note"])
+
+
 class Scoring(unittest.TestCase):
     """resolve.py's "scoring": how each standing observation entered its side's score (#99)."""
 
