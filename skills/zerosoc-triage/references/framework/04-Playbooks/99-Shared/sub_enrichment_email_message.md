@@ -5,7 +5,7 @@ last_updated: 2026-09-19
 license: Apache-2.0
 status: draft
 ---
-<!-- generated from zerosoc-framework@a11661415f3f : 04-Playbooks/99-Shared/sub_enrichment_email_message.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@673b852433d4 : 04-Playbooks/99-Shared/sub_enrichment_email_message.md — do not edit; regenerate with tools/build_references.py -->
 
 # Email Message Entity Enrichment
 

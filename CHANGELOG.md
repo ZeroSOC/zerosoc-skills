@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — conforms to zerosoc-framework@673b852
+
+Wording only; no rule changes.
+
+- **The skills state each instruction where it applies.** The instructions, rules, script docstrings
+  and printed notes no longer point to a framework section for a rule: the rule is written in place,
+  and provenance tags after a rule already stated are gone (#110).
+- **`rules/tag.md` asks for coverage read off the evidence**: `about`, `covers` and `not_covering`,
+  instead of a `covered` mark the script no longer reads (#110).
+- **Framework pin to `673b852`**: the framework's own text states the rule it applies instead of
+  pointing to another section; the references are regenerated.
+
 ## v0.6.1 (2026-12-01) — conforms to zerosoc-framework@a116614
 
 A fix: the investigation now reads coverage the way triage does, as §2.4 requires ("covered as §1.5
