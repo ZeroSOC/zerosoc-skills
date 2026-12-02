@@ -10,7 +10,7 @@ required_data_sources:
   - File-integrity monitoring
 status: draft
 ---
-<!-- generated from zerosoc-framework@a11661415f3f : 04-Playbooks/01-Triage/endpoint.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@673b852433d4 : 04-Playbooks/01-Triage/endpoint.md — do not edit; regenerate with tools/build_references.py -->
 
 # Endpoint Triage Playbook
 

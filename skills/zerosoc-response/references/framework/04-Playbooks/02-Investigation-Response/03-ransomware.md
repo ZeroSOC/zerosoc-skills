@@ -1,7 +1,7 @@
 ---
 title: 03-Ransomware & Digital Extortion Investigation & Response
 type: playbook
-last_updated: 2026-11-13
+last_updated: 2026-12-02
 license: Apache-2.0
 incident_category: IC-03
 mitre_ttps:
@@ -16,7 +16,7 @@ required_data_sources:
   - Network / CASB / firewall logs
 status: draft
 ---
-<!-- generated from zerosoc-framework@a11661415f3f : 04-Playbooks/02-Investigation-Response/03-ransomware.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@673b852433d4 : 04-Playbooks/02-Investigation-Response/03-ransomware.md — do not edit; regenerate with tools/build_references.py -->
 
 # 03-Ransomware & Digital Extortion Investigation & Response
 
@@ -66,7 +66,7 @@ Once the Malicious hypothesis is proven and the activity reached the environment
 
 ## Completion Criteria & Critical Failures
 
-**Complete when:** the Case is resolved per [Detection & Analysis §2.4](../../03-Processes/02-detection_and_analysis.md#24-hypothesis-resolution-verdict-and-confidence), the Investigation Note is produced and the phase transition contract (or the closure verdict) is emitted; for IC-03, the initial access vector, the full host and share scope, and the exfiltration status (with the data categories affected, feeding the breach notification) are recorded, and any ransom-payment decision is recorded as executive-authorized under legal counsel before closure.
+**Complete when:** the hypotheses are resolved, the Investigation Note is produced and the phase transition contract (or the closure verdict) is emitted; for IC-03, the initial access vector, the full host and share scope, and the exfiltration status (with the data categories affected, feeding the breach notification) are recorded, and any ransom-payment decision is recorded as executive-authorized under legal counsel before closure.
 
 **Critical failures** (auto-fail conditions for [QA sampling](../../07-Governance/agentic_supervision.md)):
 *   A Benign close without Query 2 executed, or with Query 3 or Query 4 unanswered.

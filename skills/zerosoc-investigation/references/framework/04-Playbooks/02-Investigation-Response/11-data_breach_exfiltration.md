@@ -1,7 +1,7 @@
 ---
 title: 11-Data Breach / Exfiltration Investigation & Response
 type: playbook
-last_updated: 2026-11-13
+last_updated: 2026-12-02
 license: Apache-2.0
 incident_category: IC-11
 mitre_ttps:
@@ -21,7 +21,7 @@ required_data_sources:
   - EDR
 status: draft
 ---
-<!-- generated from zerosoc-framework@a11661415f3f : 04-Playbooks/02-Investigation-Response/11-data_breach_exfiltration.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@673b852433d4 : 04-Playbooks/02-Investigation-Response/11-data_breach_exfiltration.md — do not edit; regenerate with tools/build_references.py -->
 
 # 11-Data Breach / Exfiltration Investigation & Response
 
@@ -56,7 +56,7 @@ Once the Malicious hypothesis is proven and the activity reached the environment
 
 ### Eradication
 *   Close the access path: rotate the credentials involved and fix the misconfiguration or public exposure that allowed the transfer.
-*   Preserve the staging artifacts (archives) and any attacker tooling on the source systems per [Detection & Analysis §3.3](../../03-Processes/02-detection_and_analysis.md#33-evidence-preservation--chain-of-custody), then quarantine or delete them.
+*   Preserve the staging artifacts (archives) and any attacker tooling on the source systems in a write-once, tamper-proof store, then quarantine or delete them.
 
 ### Recovery
 *   Scope the exposed data set precisely enough to support the notification decision; where regulated data (personal, health or payment-card data) is confirmed exfiltrated, the regulatory notification of [Detection & Analysis §3.2](../../03-Processes/02-detection_and_analysis.md#32-stakeholder--regulatory-notification) is triggered through its Critical-severity path, with Legal and the data-protection officer.
@@ -66,7 +66,7 @@ Once the Malicious hypothesis is proven and the activity reached the environment
 
 ## Completion Criteria & Critical Failures
 
-**Complete when:** the Case is resolved per [Detection & Analysis §2.4](../../03-Processes/02-detection_and_analysis.md#24-hypothesis-resolution-verdict-and-confidence), the Investigation Note is produced and the phase transition contract (or the closure verdict) is emitted; for IC-11, the exposed data set is scoped and its classification — regulated or not — is recorded before closure, since it drives the notification clock.
+**Complete when:** the hypotheses are resolved, the Investigation Note is produced and the phase transition contract (or the closure verdict) is emitted; for IC-11, the exposed data set is scoped and its classification — regulated or not — is recorded before closure, since it drives the notification clock.
 
 **Critical failures** (auto-fail conditions for [QA sampling](../../07-Governance/agentic_supervision.md)):
 *   A Benign close without Query 5 and Query 3 executed, or with Query 2 unanswered.

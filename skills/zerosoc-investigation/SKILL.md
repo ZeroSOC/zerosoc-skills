@@ -4,7 +4,7 @@ description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b)
 license: Apache-2.0
 metadata:
   version: "0.6.1"
-  framework: "zerosoc-framework@a116614 (2026-11-30)"
+  framework: "zerosoc-framework@673b852 (2026-12-03)"
   status: draft
   author: ZeroSOC
 ---
