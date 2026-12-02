@@ -40,7 +40,7 @@ executor puts that language in its place; read as it is, it means the language o
   activity, the observation is covered and the detection's reading was wrong. Where the evidence does
   not reach it, say so: it stands, an observation that stands blocks a Benign verdict, and what the Case
   then is the resolution rule computes.
-- Coverage (§2.4): mark a Malicious observation covered when the Benign explanation accounts for that
+- Coverage: mark a Malicious observation covered when the Benign explanation accounts for that
   specific observation on evidence. Do not mark one covered because a verdict would be tidier, and do
   not leave one uncovered that the evidence plainly accounts for: the first invents a Benign
   verdict, the second invents an Incident. Uncovered Low Malicious observations do not block a Benign

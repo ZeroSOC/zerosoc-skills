@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The deployment's source profiles: what one technology's records mean, in one versioned place.
 
-A profile says where each required input of Detection & Analysis §1.1 lives on this source's
+A profile says where each required input of what a detection asserts lives on this source's
 records, what the source's own words mean, where every field of a record lands on the Case, and
 which of the framework's questions the source answers. Its schema is
 ``capabilities/source_profile.schema.json`` and CI validates every profile against it.
@@ -217,7 +217,7 @@ def telemetry_rows(profile):
 
 
 def detection_spec(profile):
-    """The view the §1.1 assertions read: where each input lives, and what the source's words mean.
+    """The view the detection's assertions read: where each input lives, and what the source's words mean.
 
     ``fields`` names them on an alert and ``entity_fields`` on an evidence item, under the
     canonical names the evidence inventory prints. The analytic types say which OCSF analytic type

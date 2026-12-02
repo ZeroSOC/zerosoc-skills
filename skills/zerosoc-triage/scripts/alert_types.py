@@ -3,7 +3,7 @@
 
   alert_types.py alerts.json [--json]
 
-Detection & Analysis §1.1: the same alert type on the same entity counts once. The executor chooses
+The same alert type on the same entity counts once. The executor chooses
 each alert's type from the Alert Catalogs of the triage playbooks (select_playbook.py --catalogs), by
 what the detection fires on: its description, its evidence, its techniques and what detected it. The
 title is the source's name for the detection and decides nothing. This script checks each choice

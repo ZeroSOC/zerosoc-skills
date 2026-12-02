@@ -19,5 +19,5 @@ executor puts that language in its place; read as it is, it means the language o
   queries.
 - Give each alert triage did not type (one appended since, or every alert of a Case that entered
   here) the alert type of the taxonomy that describes what its detection fires on, named exactly as
-  the taxonomy writes it, or no type with the reason, as triage does.
+  the taxonomy writes it, or no type with the reason when none describes it.
 - Name the category by its identifier as the taxonomy writes it, and write the reason in $language.

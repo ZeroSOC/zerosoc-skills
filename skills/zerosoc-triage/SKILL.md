@@ -23,15 +23,15 @@ Read per alert: the playbook section the script prints.
 
 - A Security Alert (`Detection Finding [2004]`, `severity_id` at least Low) aggregated into a Case
   (`Incident Finding [2005]`). Signals (Informational) never trigger triage; consult them during it.
-- An out-of-band report (user, IT ticket, CERT or vendor notice): register it first as an Alert and a Case
-  (§5), then triage it here. Do not build a side process.
-- Not for hunt-found activity: that enters Investigation directly (§4.3).
+- An out-of-band report (user, IT ticket, CERT or vendor notice): register it first as an Alert and a Case,
+  then triage it here. Do not build a side process.
+- Not for hunt-found activity: that enters Investigation directly.
 
 ## Inputs
 
 - The Case with its Alerts (id, type, entity, tool confidence or severity) and **what each Alert asserts
   about the threat**: its techniques, the threat name and family, the detection source and detector, the
-  remediation state of its entities, the description and the recommended actions (§1.1).
+  remediation state of its entities, the description and the recommended actions.
 - The capability binding `zerosoc.capabilities.json` (see the repository's `capabilities/` folder): it
   resolves capability classes to tools and states which `required_data_sources` are available.
 - Access to the enrichment capability classes: `reputation.multi_engine`, `url.detonation`,
@@ -40,7 +40,7 @@ Read per alert: the playbook section the script prints.
 
 ## Procedure
 
-1. **Reception** (§1.1). Correlate to an open Case on the same host, identity, IP or operation (one
+1. **Reception.** Correlate to an open Case on the same host, identity, IP or operation (one
    request or job identifier) and append rather than open a new Case; consolidate repeats of one alert
    type from one source in the window into a summary signal (throttled alerts never enter triage). A
    shared service identity (built-in principals, the cloud provider's own service identities, a service
@@ -79,8 +79,7 @@ Read per alert: the playbook section the script prints.
      **lineage gap**, never matched on the PID alone and never guessed. Gaps are normal here, not a failure:
      record them, and never argue from a lineage the evidence does not support. An alert whose evidence names
      no process has no chain, whatever the console draws from its own telemetry.
-3. **Read what the detection asserts** (§1.1 names the six inputs, what each is for, and what to do
-   with it; this step only sequences them). Before any enrichment, run
+3. **Read what the detection asserts.** Before any enrichment, run
    `python3 scripts/alert_metadata.py alerts.json --bindings zerosoc.capabilities.json --evidence evidence.json --json`:
    it reads them under the field names the deployment's map declares and records what the source did not
    supply. Put the printed object in the ledger as `detection_metadata` — every later script reads it
@@ -90,7 +89,10 @@ Read per alert: the playbook section the script prints.
      make of one, a sub-technique falling back to its parent). One the tables do not hold widens nothing,
      and is recorded on the Case and named in the Note rather than dropped or renamed.
    - Take the **threat name and family** to step 6: they direct the enrichment and seed the hypotheses.
-   - **The recommended actions are context** (§1.5): read them as a set — the same instruction is
+   - Read the **detection source and detector** and the **description**: they say what kind of
+     evidence the alert is (a signature match on a known sample weighs differently from a first-of-its-kind
+     model score) and what it fires on, and the detector is what a tuning ticket has to name.
+   - **The recommended actions are context**: read them as a set — the same instruction is
      one instruction however many alerts published it — and **use the ones that bear on this Case**.
      What you run is an observation like any other, tagged on the evidence it returned, with the
      recommendation named in the observation's `analytic`. Nothing is recorded about the rest, and
@@ -99,7 +101,7 @@ Read per alert: the playbook section the script prints.
      triage's to perform, so answering for one is answering for work that did not happen.
    - Aim the checks of step 6 where the **remediation state** leaves them: at the entities the source left
      **active** first, and at what a block does not answer — how the entity arrived, what ran before it
-     was stopped, whether the same thing is elsewhere. The state is recorded, never weighed (§1.5).
+     was stopped, whether the same thing is elsewhere. The state is recorded, never weighed.
    What an alert does not carry, the script lists under its `absent`.
 
 4. **Choose each alert's type, and the playbook sections.** Read the
@@ -111,7 +113,7 @@ Read per alert: the playbook section the script prints.
    alert as `alert_type`. An alert whose source declared its type, writing its detections for the
    framework's alert types, arrives with `alert_type` and keeps it. An alert no type describes — a source's correlation, attribution or containment
    record states a conclusion rather than a behaviour — carries `no_type_reason` instead, and its checks come from
-   the domain's Alert Catalog and §1.2–§1.5 directly. Then, for each type you chose, run:
+   the domain's Alert Catalog and the enrichment of step 6 directly. Then, for each type you chose, run:
    `python3 scripts/select_playbook.py --domain Endpoint --alert-type "Malware / loader execution" --bindings zerosoc.capabilities.json`.
    It prints the playbook version, the required data sources with their availability, the **visibility
    gaps** to record, the section's candidate Incident Categories and only the per-alert section you need.
@@ -134,7 +136,7 @@ Read per alert: the playbook section the script prints.
    alert is the first Malicious observation at the tool's confidence, or at the level its severity maps to
    (Informational/Low → Low, Medium → Medium, High/Critical → High). Same type on the same entity counts
    once.
-6. **Enrich** (§1.2–§1.3), starting from what the detection already asserted rather than repeating it: a
+6. **Enrich**, starting from what the detection already asserted rather than repeating it: a
    family it named is looked up for its behaviour, not re-attributed, and a question it has already
    answered is recorded with the detection as its source and asked again only where the decision turns on
    it and the answer can be checked independently. Go through the playbook's *Enrich entities* links (the `99-Shared` sub-playbooks;
@@ -147,14 +149,14 @@ Read per alert: the playbook section the script prints.
    answer is its own observation, naming its source, and one source's confidence score is that source's
    reading, never a count of engines flagging the indicator.
 7. **Tag every result** as the playbook prescribes: `Malicious` or `Benign` at Low, Medium or High
-   (Definitions §7: High establishes the side alone, Medium is a strong signal needing a second, Low is
+   (High establishes the side alone, Medium is a strong signal needing a second, Low is
    consistent but common in normal operation). A result that bears on neither side is context, untagged.
    A Malicious observation records in `attacks` the techniques it shows; the Case's own stay empty until
    an Incident is confirmed.
    List in the ledger each result that carried no information (a lookup that knows nothing of the
    indicator, a search that finds no approval, a lookup not answered) under `no_information_refs`, and each
    check that covered the question and found nothing under `scoped_negative_refs`: the decision script gives
-   the first no weight on either side, whatever was tagged on it, and reads the second like any result (§2.4).
+   the first no weight on either side, whatever was tagged on it, and reads the second like any result.
    Malicious activity is an attack, or an unauthorized action against the organization's assets; Benign
    activity is authorized, expected or acceptable, and it is acceptable when whoever is accountable for
    the asset, data or policy says so and the observation cites that statement.
@@ -165,7 +167,7 @@ Read per alert: the playbook section the script prints.
    one applies, as they lead to different verdicts. Name in `about` the entities a Benign observation rests
    on: it covers every alert citing them. A prior Case's verdict is context, never a verdict: verify its
    reasoning applies to *this* Case. A campaign across many entities is one Case, at the campaign's severity.
-8. **Classify** (§1.4). Validate or override the source `severity_id` from asset criticality, identity
+8. **Classify.** Validate or override the source `severity_id` from asset criticality, identity
    privilege and blast radius, and state why. Record `impact_id` only when already known; never guess.
 9. **Decide** by the coverage rule: `python3 scripts/triage_decide.py ledger.json`. It repeats what the source already
    neutralized, so that no Case is closed because everything in it was blocked: an attack a control
@@ -175,11 +177,11 @@ Read per alert: the playbook section the script prints.
    (a High alert only by a `Benign (High)` observation; a Low or Medium alert by Benign weights summing above
    its own); otherwise it promotes, including when there is no observation at all. It also computes the
    confidence leaving triage. For a **Duplicate**, first validate all
-   four criteria of §1.5 (matching core entities, overlapping timeline, active master Case, evidence
+   four criteria of a Duplicate (matching core entities, overlapping timeline, active master Case, evidence
    merged), set `duplicate_of` in the ledger, and never treat the same alert on a different entity as a
    duplicate. Checklist before promoting or closing: can you say in one sentence, with evidence, why
    the activity is or is not suspicious? If not, gather more.
-   **Before a Close, read the scope of your grant** ([Supervision §4](references/framework/07-Governance/agentic_supervision.md)).
+   **Before a Close, check the scope of your grant.**
    Automation and agents close Cases only under an autonomy grant. The grant SHOULD cover a Case whose
    scope includes a [critical entity](references/framework/01-Foundation/definitions.md) (an asset or an
    identity with a High requirement on confidentiality, integrity or availability in the SOC Knowledge
@@ -194,8 +196,7 @@ Read per alert: the playbook section the script prints.
    Note against the framework's rules. It reports what the framework requires as **failures**, and a failure is
    the only thing it reports: the Note may not be written while one stands. The script renders the
    **structure** and runs the **checks**; the prose is
-   yours ([rules/note-prose.md](rules/note-prose.md)). The canonical element list is [Detection & Analysis
-   §1.6](references/framework/03-Processes/02-detection_and_analysis.md), and the order is part of it —
+   yours ([rules/note-prose.md](rules/note-prose.md)). The elements, in this order, which is part of the Note —
    **Summary** (what happened and when, which entities were involved and who acted on whom, and the root cause
    where found — how it is known and how sure you are, in prose, which is not `confidence_id`); **Classification**
    (severity, confidence, impact when known, the candidate categories, and the decision: Close or Promote, with
@@ -220,11 +221,10 @@ Read per alert: the playbook section the script prints.
    cites.
    Name it `triage_note_<case-id>_<YYYYMMDD-HHMM>`.
    Write technique codes as `ID (Name)`: `scripts/alert_metadata.py` renders the ones the framework's
-   tables name, and for the rest write the ATT&CK or ATLAS name. §1.6 states this as a SHOULD and it is
-   guidance to you here — nothing reads the Note back to check its spelling.
+   tables name, and for the rest write the ATT&CK or ATLAS name. This is guidance:
+   nothing reads the Note back to check its spelling.
    Summarize evidence in the Note and never paste raw logs — what the Note summarizes, the Case
-   keeps: the events each Observation rests on stay on the Case and the Note cites them
-   ([Case Schema §3](references/framework/02-Taxonomy/case_schema.md)).
+   keeps: the events each Observation rests on stay on the Case and the Note cites them.
 11. **Emit.** On Close: `verdict_id` 1 (False Positive; also a `tuning` ticket to Phase 1), 5 (Benign; also an
     `exception` ticket — the Knowledge Base entry you propose and a person confirms — unless the Knowledge
     Base already holds it) or 10 (Duplicate, with `master_case_uid`), and `severity_id` 1 (Informational),
@@ -234,12 +234,10 @@ Read per alert: the playbook section the script prints.
     1 and 5 is the rule's, and `triage_decide.py` prints it: each covering Benign observation carries in the
     ledger the kind of the condition it named, read off the list the condition is in — `"condition":
     "false_positive"` or `"benign"` — and the Case closes as Benign when the covering observation of the
-    highest confidence names a Benign condition, as False Positive otherwise, no condition named included
-    ([Detection & Analysis §1.5](references/framework/03-Processes/02-detection_and_analysis.md)). A
+    highest confidence names a Benign condition, as False Positive otherwise, no condition named included. A
     Malicious observation resting on the alert records alone is set aside as a restatement of the alerts
     (`restated_alerts`) and never promotes by itself. On
-    Promote: `verdict_id` stays 0, `status_id` stays In Progress and the Case carries the **Triage → Investigation contract** of
-    [Playbook Architecture §5](references/framework/04-Playbooks/playbook_architecture.md): `uid`,
+    Promote: `verdict_id` stays 0, `status_id` stays In Progress and the Case carries the **Triage → Investigation contract**: `uid`,
     `status_id`, `severity_id`, `confidence_id`, `impact_id` when known, `start_time`, `observables`,
     `finding_info_list` (the Alerts, each with its `alert_type`, and every triage Observation, each with
     the techniques it carries),
@@ -251,11 +249,11 @@ Read per alert: the playbook section the script prints.
 ## Governance
 
 - Request permissions just in time for each query and let them expire when it completes; attribute every
-  call to the Case id ([Guardrails §1](references/framework/07-Governance/agentic_guardrails.md)).
+  call to the Case id.
 - Any executor may take a Case over; the change of assignee is a lifecycle event of the Case and is
   recorded on it. Nothing in this procedure makes the assignee a person.
 - Record token use per model invocation with the Case id; a budget exhaustion is not a failure: apply
-  the coverage rule to the evidence at hand (Guardrails §4).
+  the coverage rule to the evidence at hand.
 - Never close because similar Cases were closed before; never promote out of fear; never close to clear
   the queue.
 

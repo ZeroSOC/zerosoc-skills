@@ -7,9 +7,9 @@
   select_playbook.py --list
 
 With --technique, the framework's own tables are read the other way round: the techniques a detection
-named (Detection & Analysis §1.1) are looked up for what the framework calls them and for the Incident
-Categories the alert types carrying them promote to, which is the first input to the candidate categories
-(§1.4). A sub-technique the tables do not hold falls back to its parent; a technique they hold nowhere is
+named are looked up for what the framework calls them and for the Incident
+Categories the alert types carrying them promote to, which is the first input to the candidate categories.
+A sub-technique the tables do not hold falls back to its parent; a technique they hold nowhere is
 reported, never dropped, and never renamed.
 
 Paths are relative to the skill directory (references/framework/...). Triage playbooks are matched on the
@@ -252,7 +252,7 @@ def main():
     if a.domain:
         chosen = next((b for b in books if str(b["fields"].get("domain", "")).lower() == a.domain.lower()), None)
         if not chosen:
-            print(f"no triage playbook for domain '{a.domain}' at this framework pin; use the domain's alert catalog in 02-Taxonomy/alert_types.md and the method of Detection & Analysis §1 directly", file=sys.stderr)
+            print(f"no triage playbook for domain '{a.domain}' at this framework pin; use the domain's alert catalog in 02-Taxonomy/alert_types.md: its checks, enriched and tagged as the playbooks' are", file=sys.stderr)
             sys.exit(2)
     elif a.category:
         chosen = next((b for b in books if str(b["fields"].get("incident_category", "")).upper() == a.category.upper()), None)
@@ -261,7 +261,7 @@ def main():
             if chosen:
                 print(f"no playbook for {a.category}; using the catch-all", file=sys.stderr)
             else:
-                print(f"no playbook for {a.category} and no catch-all at this framework pin; apply Detection & Analysis §2 directly with the category definition in 02-Taxonomy/incident_categories.md", file=sys.stderr)
+                print(f"no playbook for {a.category} and no catch-all at this framework pin; form the hypotheses and the queries yourself from the category definition in 02-Taxonomy/incident_categories.md", file=sys.stderr)
                 sys.exit(2)
     else:
         ap.error("one of --domain, --category, --technique or --list is required")

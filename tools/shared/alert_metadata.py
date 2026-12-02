@@ -4,7 +4,7 @@
   alert_metadata.py alerts.json --bindings zerosoc.capabilities.json [--evidence evidence.json] [--json]
   alert_metadata.py alerts.json --profile <source_profile.json> [--evidence evidence.json] [--json]
 
-Detection & Analysis §1.1: an Alert carries more than its entities and its type, and six of the things
+An Alert carries more than its entities and its type, and six of the things
 it carries are read before enrichment and recorded on the Case — the
 technique identifiers, the threat name and family, the detection source and detector, the remediation
 state of each entity, the source's description of the detection, and its recommended actions. This
@@ -35,7 +35,7 @@ Incident's own are assessed at confirmation, from the observations that stand. E
 alert lists under "absent" what it does not carry. Record it in ledger.json: the decision scripts read the
 alerts' assertions from there, and the Note renders them.
 
-A remediation the source performed is **not** an explanation of the Alert (§1.5). It is recorded, it
+A remediation the source performed is **not** an explanation of the Alert. It is recorded, it
 carries no side and no confidence, and the questions the block does not answer — how the entity
 arrived, what ran before it was stopped, whether the same thing is elsewhere — stay open.
 """
@@ -111,7 +111,8 @@ def neutralized(record):
 
 
 def assertions(alert, profile, index=None):
-    """What one Alert asserts: the six inputs of §1.1, plus what the source did not supply."""
+    """What one Alert asserts: its techniques, threat name and family, detection source and detector, remediation state, description
+    and recommended actions, plus what the source did not supply."""
     spec = spec_of(profile)
     techniques = [str(t).strip() for t in _list(field(alert, spec, "techniques"))]
     found = candidates(techniques, index) if (index is not None and candidates) else None
@@ -141,7 +142,7 @@ def assertions(alert, profile, index=None):
 
 
 def absent(assertion):
-    """The assertions this Alert does not carry, named as §1.1 names them."""
+    """The assertions this Alert does not carry, named as the method names them."""
     missing = []
     if not assertion["techniques"]:
         missing.append(FIELDS["techniques"])
@@ -159,7 +160,7 @@ def absent(assertion):
 def remediation(rows, profile):
     """The remediation state the source reports per entity, one entry per entity it acted on.
 
-    An entity the source left active carries no entry: §1.5 makes it the live part of the Case, and the
+    An entity the source left active carries no entry: it is the live part of the Case, and the
     absence of a remediation is not a state. A state the profile does not declare is recorded as reported
     and is not treated as neutralized.
     """
@@ -216,8 +217,8 @@ def techniques_of(record):
 def decision_notes(record):
     """What a decision script says about the assertions: the lines a reader of the run must see.
 
-    A Case decided without them is decided on less than the source supplied (§1.1), and a remediated
-    entity is recorded without ever explaining anything (§1.5).
+    A Case decided without them is decided on less than the source supplied, and a remediated
+    entity is recorded without ever explaining anything.
     """
     if not record:
         return ["what the detection asserts was not extracted: run scripts/alert_metadata.py on the Case's "

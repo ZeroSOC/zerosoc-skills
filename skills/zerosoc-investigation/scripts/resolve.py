@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the hypothesis resolution rule of Detection & Analysis §2.4 to an observations ledger. Standard library only.
+"""Apply the hypothesis resolution rule of the investigation to an observations ledger. Standard library only.
 
   resolve.py ledger.json [--benign-kind fp|benign] [--json]
 
@@ -17,15 +17,15 @@ Ledger (JSON):
                 "retracted": false, "retraction_reason": "", "covered": false,
                 "event_refs": ["<event id or link>"], "first_seen": "2026-09-14T14:55:41Z", "timeline": false,
                 "attacks": ["T1003.001"]}],
-  "attacks": ["T1003.001"],     the Incident's techniques, recorded at confirmation (§2.5)
+  "attacks": ["T1003.001"],     the Incident's techniques, recorded at confirmation
   "reach": {"observations": [{"id": "O1", "shows": "none of these", "what": ""},
                              {"id": "O2", "shows": "where the activity was held", "what": "the gateway's quarantine"}],
             "desc": "..."},
-                                what each observation shows of the activity reaching the environment (§2.5)
+                                what each observation shows of the activity reaching the environment
   "evidence_inventory": {"extracted": 31, "source_count": 31, "complete": true},
   "entities": [{"type": "file", "name": "...", "sha256": "...", "alert_ids": ["DF-1"], ...}],
                                 the inventory's entities, as scripts/evidence_inventory.py --json lists them
-  "detection_metadata": {...},  what the detections asserted (§1.1), carried from triage and refreshed at
+  "detection_metadata": {...},  what the detections asserted, carried from triage and refreshed at
                                 this gate: the remediation state as it now stands, and the disposition of
                                 the source's recommended actions,
   "no_information_refs": ["<event id>"], "scoped_negative_refs": ["<event id>"],
@@ -40,24 +40,24 @@ events it rests on and "timeline" whether the Case Timeline shows it; note_eleme
 them from this same ledger. This rule reads "event_refs" with "alerts" (the Case's alerts and each one's own
 confidence): a Malicious observation that cites one alert and nothing else counts as that alert, whatever it
 is tagged — once, never above the alert's own confidence, in the score as in the proof — and Malicious is
-proven at 3 only when an alert's own confidence is High or a Malicious observation stands beyond the alerts (§2.4). A ledger that names no alerts is resolved by the score alone, and says so.
+proven at 3 only when an alert's own confidence is High or a Malicious observation stands beyond the alerts. A ledger that names no alerts is resolved by the score alone, and says so.
 "no_information_refs" are the references whose result carried no information: a lookup that knows nothing
 of the indicator, a search that finds no approval, a query that was not answered. "scoped_negative_refs" are
 the references whose query covered the question and found nothing, such as no child process on a covered
-host in the window: something was learned, so they are cited like any other result (§2.4). An observation
+host in the window: something was learned, so they are cited like any other result. An observation
 is read without the first kind, on either side, and one resting on them alone carries no weight
 ("no_information"); on the Malicious side, one resting on them and one alert counts as that alert. A
 reference is one kind or the other, never both. A ledger with no "scoped_negative_refs" key is read the same
 way, and "no_information_note" says so (scripts/no_information.py).
 "condition" on a Benign observation is the kind of the triage playbook condition it named, read off the list
-the condition belongs to (Playbook Architecture §4.1), never a kind the executor labelled itself; on Benign
+the condition belongs to, never a kind the executor labelled itself; on Benign
 proven the verdict is Benign (5) when the Benign observation of the highest confidence names a Benign
-condition and no False Positive one is named at that confidence, False Positive (1) otherwise — the rule of
-Detection & Analysis §1.5, which §2.4 applies to the same two verdicts. --benign-kind is read only for a
+condition and no False Positive one is named at that confidence, False Positive (1) otherwise.
+--benign-kind is read only for a
 ledger whose observations carry no "condition" key, written before it existed.
 A covered Malicious observation leaves the count, like a retracted one: it adds nothing to the Malicious
 score, does not prove Malicious, and does not set a True Positive's confidence; "covered_malicious" lists
-them. It is covered "as §1.5 covers an alert" (§2.4), read off the evidence as triage reads it
+them. Coverage is read off the evidence
 (coverage.py): a Benign observation covers a Malicious one that is, or restates, an alert whose evidence
 cites an entity the Benign one is "about" (or rests on as its "artifact"), one that names such an entity
 itself in "about", "artifact" or "entity", and one its "covers" names by the observation's id or its
@@ -71,15 +71,14 @@ where the whole Benign side could pay for it.
 A verdict's confidence starts from what decides it and moves one level each way, never past Low or High
 ("confidence_notes" says why). A True Positive starts from the highest standing Malicious observation, rises
 for standing alerts of different types or techniques or for two or more independent Malicious observations
-at Medium or High beyond the alerts, and drops while Benign observations stand (§2.4, as §1.5 leaving
-triage). A Benign close is as sure as its least explained Medium or High Malicious observation, as a
-triage Close is (§1.5): the strongest Benign observation covering it, one level higher when two or more
+at Medium or High beyond the alerts, and drops while Benign observations stand. A Benign close is as sure as its least explained Medium or High Malicious observation:
+the strongest Benign observation covering it, one level higher when two or more
 independent ones at Medium or High cover it; with none, the highest on the Benign side. Residual Low
 Malicious observations lower it one level. A ledger with no "entities" reads the whole Benign side as the
 explanation, raised for two or more independent Benign observations at Medium or High. Observations
 that share an "artifact" on the same side count once, and so do alert observations of the same "alert_type"
-on the same "entity" (§1.1).
-No clock closes a Case (§2.4). When neither side is proven, the outcome is "Neither proven" while the
+on the same "entity".
+No clock closes a Case. When neither side is proven, the outcome is "Neither proven" while the
 executor still has a discriminating query it can run. "no_query_left" says it has none, and
 "budget_exhausted" that the Case's budget allows none: the rule is then applied to the evidence at hand,
 and an undecided Case is held. "questions" are the questions whose answers could prove a side, each asked
@@ -103,7 +102,7 @@ each standing observation entered its side's score, in ledger order: "weight" an
 counted (the weights of a side add up to its score; "capped_by_alert" where the alert it restates capped it,
 "counts_for" the observations counted as this one), else "reason": "covered", "no-information", "same-evidence" or
 "restates-alert", with "same_as" the observation it counts as and, for a restatement, its "alert".
-"reach" is assessed once Malicious is proven, before anything else at confirmation (§2.5): the activity
+"reach" is assessed once Malicious is proven, before anything else at confirmation: the activity
 reached the environment when something landed on a device, ran, persisted, was delivered to a person, or
 was gained; activity held in a gateway's quarantine, a sandbox or a decoy did not (Definitions, Security
 Incident). Its "observations" say, for each observation of the ledger by "id", what it "shows", with
@@ -121,12 +120,12 @@ is missing. "reach" in the output is "reached", "not reached", "not recorded" or
 "reach_observations" are the observations that show what reached the environment, or on a near miss
 those that show nothing did; and "incident" says which of the two the True Positive is.
 Every close states "severity_id" 1 (Informational): Duplicate, False Positive, Benign Positive,
-Insufficient Data and the near miss (Definitions §7). The source's own severity stays in the Case's
+Insufficient Data and the near miss. The source's own severity stays in the Case's
 `vendor_attributes`. A confirmed Incident states none: its severity is re-assessed at confirmation, and a
 ledger that records it as Informational is told so in "severity_note".
 "attacks" on an observation are the techniques it shows, as identifiers (`T1003.001`, or `T1003.001 (Name)`):
 an alert's are the ones its detection asserted, and a Malicious observation's the ones it establishes. The
-ledger's own "attacks" are the Incident's, recorded at confirmation from the observations that stand (§2.5).
+ledger's own "attacks" are the Incident's, recorded at confirmation from the observations that stand.
 On Malicious proven the script lists, under "attacks", the techniques the standing Malicious observations
 show, each with the observations showing it, and names the recorded ones no standing observation shows
 ("untraced"); a technique is shown when an observation shows it or one of its sub-techniques. A retracted
@@ -209,11 +208,11 @@ def dedupe(observations, folded=None):
 
 
 UNOBTAINABLE = ("does not exist", "cannot be reached")
-"""The answers that say the evidence a question asks for cannot be obtained (§2.4)."""
+"""The answers that say the evidence a question asks for cannot be obtained."""
 
 
 def questions(ledger):
-    """§2.4: the questions whose answers could prove a side, as the ledger records them: (the open ones,
+    """The questions whose answers could prove a side, as the ledger records them: (the open ones,
     each "to ask", "waiting" or "unobtainable"; notes). A question an Observation answered is closed."""
     held = {str(f.get("id")) for f in ledger.get("observations", [])}
     out, notes = [], []
@@ -241,7 +240,7 @@ def questions(ledger):
 
 
 CLOSED = 1
-"""The severity every close states: Informational, at every closing verdict other than an Incident (Definitions §7)."""
+"""The severity every close states: Informational, at every closing verdict other than an Incident."""
 
 
 def severity_of(ledger):
@@ -256,7 +255,7 @@ NOT_REACHED = "none of these"
 
 
 def reach(ledger, empty):
-    """§2.5: whether the proven Malicious activity reached the environment, computed from what the
+    """Whether the proven Malicious activity reached the environment, computed from what the
     ledger says each observation shows: (state, the observations the answer rests on, a note or None).
     One observation that stands and shows something of REACHED is enough for "reached". "not reached"
     is taken only when it is shown (Definitions, Near miss): every observation that stands is marked,
@@ -264,7 +263,7 @@ def reach(ledger, empty):
     held = ledger.get("reach")
     if held is None:
         return "not recorded", [], ('the ledger records no "reach": the Case is taken as an Incident. Assess first whether the '
-                                    "activity reached the environment (§2.5) and record what each observation shows")
+                                    "activity reached the environment and record what each observation shows")
     marks = held.get("observations") if isinstance(held, dict) else None
     if not isinstance(marks, list) or not all(isinstance(m, dict) and m.get("shows") in REACHED + HELD_BACK + (NOT_REACHED,) for m in marks):
         raise ValueError('"reach" is an object whose "observations" give each observation\'s "id" and what it "shows": '
@@ -309,7 +308,7 @@ def benign_verdict(ben):
 
 def alert_bound(f, owner, empty=frozenset()):
     """The alert a Malicious observation only restates: the one alert all its references belong to, or None
-    when it cites anything else, two alerts, or nothing at all (§1.5). A reference whose result carried no
+    when it cites anything else, two alerts, or nothing at all. A reference whose result carried no
     information is not read."""
     refs = no_information.informative(f, empty)
     if f.get("alert_type"):
@@ -329,9 +328,9 @@ def alert_index(ledger):
 
 
 def as_alerts(observations, ledger, empty):
-    """§2.4: an observation that only restates an alert counts as that alert, in the score as in the proof:
+    """An observation that only restates an alert counts as that alert, in the score as in the proof:
     the restatements of one alert are one observation, weighed no higher than the alert's own confidence however
-    they are tagged, and the same one as the alert's typed observation where the ledger has one (§1.1). The
+    they are tagged, and the same one as the alert's typed observation where the ledger has one. The
     cap never raises a tag: a High alert read at Low stays Low."""
     owner, own = alert_index(ledger)
     bound = {f["id"]: alert_bound(f, owner, empty) for f in observations if f["side"] == "Malicious"}
@@ -356,7 +355,7 @@ def as_alerts(observations, ledger, empty):
 
 
 def proof_beyond(mal, ledger):
-    """§2.4: why a Malicious score of 3 does not prove Malicious, or None when it does. The alerts at Medium
+    """Why a Malicious score of 3 does not prove Malicious, or None when it does. The alerts at Medium
     or Low confidence, and every restatement of them, never prove it alone."""
     alerts = ledger.get("alerts")
     if not alerts:
@@ -369,7 +368,7 @@ def proof_beyond(mal, ledger):
     if any(own.get(alert) == "High" for alert in bound.values()):
         return None
     return ("the score rests on the alerts alone, none at High confidence: nothing stands beyond the alerts"
-            " (Detection & Analysis §2.4)")
+            "")
 
 
 def scoring(standing, weightless, aligned, active, folded, covered=()):
@@ -407,7 +406,7 @@ def scoring(standing, weightless, aligned, active, folded, covered=()):
 
 
 def explained(active, ben):
-    """§2.4 with §1.5's arithmetic: the Malicious observations a "covered" mark takes out of the count, and
+    """With the coverage arithmetic: the Malicious observations a "covered" mark takes out of the count, and
     the marks the Benign side cannot pay for. A High one is explained only where a Benign observation at High
     stands; a Medium or Low one only where the Benign weights add up to more than its own."""
     high = any(f["confidence"] == "High" for f in ben)
@@ -422,11 +421,11 @@ def explained(active, ben):
 
 
 def links(active, ledger, empty, folded, notes):
-    """§2.4 point 2, "covered as §1.5 covers an alert": each Malicious observation that stands, with the
-    Benign observations that cover it, read off the evidence as triage reads them (coverage.py). A Benign
+    """Each Malicious observation that stands, with the
+    Benign observations that cover it, read off the evidence (coverage.py). A Benign
     observation covers a Malicious one that is or restates an alert whose evidence cites an entity it is
     about, one that names such an entity itself, and one its "covers" names, by the observation's id or
-    its alert's; it leaves one out only through "not_covering", with a reason. The arithmetic is §1.5's,
+    its alert's; it leaves one out only through "not_covering", with a reason. The arithmetic is the coverage arithmetic,
     per observation."""
     entities = ledger.get("entities") or []
     citing, alias = alerts_citing(entities), aliases(entities)
@@ -466,7 +465,7 @@ def stepped(level, up, down):
 
 
 def malicious_steps(mal, ledger, empty):
-    """§2.4, as a Case leaving triage (§1.5): up one level for standing alerts of different types or
+    """Up one level for standing alerts of different types or
     techniques, or for two or more independent Malicious observations at Medium or High beyond the alerts."""
     alerts = ledger.get("alerts") or []
     owner, _ = alert_index(ledger)
@@ -489,14 +488,14 @@ def resolve(ledger):
     standing = [f for f in ledger.get("observations", []) if not f.get("retracted") and f.get("side") in ("Malicious", "Benign")]
     attacks = techniques(ledger, standing)
     empty, empty_note = no_information.refs(ledger)
-    # an observation resting on nothing but results that carried no information is none (§2.4); it is set
+    # an observation resting on nothing but results that carried no information is none; it is set
     # aside before the count-once rule, so it can neither stand in for a real observation nor lend it weight
     weightless = [f for f in standing if no_information.carries_nothing(f, empty)]
     aligned = as_alerts([f for f in standing if f not in weightless], ledger, empty)
     folded = {}
     active = dedupe(aligned, folded)
     # a Malicious observation the Benign explanation accounts for leaves the count: the score, the proof
-    # and a True Positive's confidence rest on what the explanation leaves standing (§2.4)
+    # and a True Positive's confidence rest on what the explanation leaves standing
     ben = [f for f in active if f["side"] == "Benign"]
     notes = []
     linked = links(active, ledger, empty, folded, notes) if "entities" in ledger else None
@@ -541,7 +540,7 @@ def resolve(ledger):
     if empty_note:
         r["no_information_note"] = empty_note
     if not ledger.get("alerts"):
-        r["alerts_note"] = "the ledger names no alerts: Malicious is resolved by the score alone, without the §2.4 test of what stands beyond the alerts"
+        r["alerts_note"] = "the ledger names no alerts: Malicious is resolved by the score alone, without the test of what stands beyond the alerts"
     inventory = inventory_note(ledger.get("evidence_inventory")) if inventory_note else None
     if inventory: r["evidence_inventory_note"] = inventory
     record = ledger.get("detection_metadata")
@@ -554,7 +553,7 @@ def resolve(ledger):
         explained_mh = [linked[f["id"]] for f in active if f["side"] == "Malicious" and f["confidence"] in ("Medium", "High")] \
             if linked is not None else []
         if explained_mh:
-            # as a triage Close (§1.5): as sure as the least explained Medium or High observation
+            # as sure as the least explained Medium or High observation
             weakest = min(explained_mh, key=lambda c: c["explained_at"])
             conf = stepped(weakest["explained_at"], False, residual_low)
             r["confidence_notes"] = [f"as sure as its least explained observation, {weakest['observation']}: the strongest Benign"
@@ -585,15 +584,15 @@ def resolve(ledger):
         if reach_note: r["reach_note"] = reach_note
         if state == "not reached":
             r.update(outcome="Near miss", severity_id=CLOSED,
-                     next="close the Case as a near miss, without response (§2.5): verdict_id 2 at severity_id 1, and the Investigation Note says what shows that nothing reached the environment; the Incident's techniques, T0 and the Investigation → Response contract belong to a confirmed Incident and are not recorded")
+                     next="close the Case as a near miss, without response: verdict_id 2 at severity_id 1, and the Investigation Note says what shows that nothing reached the environment; the Incident's techniques, T0 and the Investigation → Response contract belong to a confirmed Incident and are not recorded")
         else:
             if severity_of(ledger) == "Informational":
-                r["severity_note"] = "the ledger records the severity as Informational: a confirmed Incident keeps Low (2) to Critical (5), so re-assess it (§2.5)"
+                r["severity_note"] = "the ledger records the severity as Informational: a confirmed Incident keeps Low (2) to Critical (5), so re-assess it"
             first = {"reached": "the activity reached the environment: ",
-                     "not recorded": "assess first whether the activity reached the environment and record what each observation shows in \"reach\" (§2.5); where it did, ",
+                     "not recorded": "assess first whether the activity reached the environment and record what each observation shows in \"reach\"; where it did, ",
                      "not shown": "show that nothing in the activity reached the environment, or take it that something did; then "}[state]
             r.update(outcome="Malicious proven", attacks=attacks,
-                     next=first + "confirm the Incident (§2.5): re-assess severity (Low to Critical) and category, keep the confidence this rule prints on the observations that stand, estimate the impact, plan the initial response actions; then the definitive category, the Incident's techniques in \"attacks\" from the observations that stand, start_time carrying T0, the retrospective entity sweep (§3.1) and the Investigation → Response contract")
+                     next=first + "confirm the Incident: re-assess severity (Low to Critical) and category, keep the confidence this rule prints on the observations that stand, estimate the impact, plan the initial response actions; then the definitive category, the Incident's techniques in \"attacks\" from the observations that stand, start_time carrying T0, the retrospective entity sweep and the Investigation → Response contract")
     elif not (ledger.get("no_query_left") or ledger.get("budget_exhausted")):
         r.update(outcome="Neither proven", verdict_id=None, next="run the remaining discriminating queries (listed or added); seek evidence against the favoured side. When none is left that you can run, record \"no_query_left\" and the questions whose answers could prove a side")
     else:

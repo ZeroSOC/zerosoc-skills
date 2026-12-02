@@ -26,14 +26,14 @@ per Case: the playbook the script prints.
 ## When to use
 
 - A Case promoted at triage, carrying the Triage → Investigation contract and its Triage Note.
-- A Case opened by threat hunting (§4.3): it enters here directly and is by definition a detection
+- A Case opened by threat hunting: it enters here directly and is by definition a detection
   false negative.
 - Not for alerts without a Case or a Triage Note: run the `zerosoc-triage` skill first.
 
 ## Inputs
 
 - The promoted Case and contract; the Triage Note with its tagged Observations, which **seed the score** and
-  are verified, not re-collected, and with **what each Alert's detection asserted** (§1.1) — its
+  are verified, not re-collected, and with **what each Alert's detection asserted** — its
   techniques, threat name and family, detection source, per-entity remediation state, description and
   recommended actions, carried on the Case as `detection_metadata`. The Note also carries the conflict that promoted the Case: the
   Malicious observations beyond the alerts and the Benign observations they were weighed against.
@@ -41,7 +41,7 @@ per Case: the playbook the script prints.
   `telemetry.identity`, `telemetry.network`, `telemetry.email`, `telemetry.cloud`, `siem.search`), the
   enrichment classes and `cases.store`.
 - The Case **token budget**, an organization setting. No clock closes a Case, and an exhausted
-  budget leaves the resolution rule to be applied to the evidence at hand (Guardrails §4).
+  budget leaves the resolution rule to be applied to the evidence at hand.
 
 ## Procedure
 
@@ -85,10 +85,12 @@ per Case: the playbook the script prints.
    `python3 scripts/alert_metadata.py alerts.json --bindings zerosoc.capabilities.json --evidence evidence.json --json`
    on the Case as it now is, keeping the dispositions already recorded on the recommended actions. Give
    each alert triage did not type (appended since, or all of them on a Case that entered here) its
-   type as triage does (its step 4) and add them with
+   type, read off the [Alert Type taxonomy](references/framework/02-Taxonomy/alert_types.md) for what its
+   detection fires on (its description, evidence, techniques and detector; the title decides nothing), or a
+   `no_type_reason` where no type describes it, and add them with
    `python3 scripts/alert_types.py alerts.json --json`, whose entries are ready-made Malicious observations.
 3. **Choose the Incident Category and select the playbook.** Triage's candidates are where you start, and
-   the category is decided by the adversary's **objective and impact** (§2.2), read in
+   the category is decided by the adversary's **objective and impact**, read in
    [incident_categories.md](references/framework/02-Taxonomy/incident_categories.md) against what the
    Note and the inventory show, held to [rules/category.md](rules/category.md). Then run
    `python3 scripts/select_playbook.py --category IC-01 --section Investigation --bindings zerosoc.capabilities.json`.
@@ -96,17 +98,18 @@ per Case: the playbook the script prints.
    section (hypotheses, validation queries with their outcome tags, re-classification pivots). Record the
    selection in the ledger (`playbook`, `playbook_version`, `incident_category`), and again after a
    re-classification pivot: the Note's Provenance repeats it. If no
-   playbook exists for the category at this framework pin, apply §2 directly with the category definition.
+   playbook exists for the category at this framework pin, form the hypotheses and the queries yourself from
+   the category definition.
    Refine the two
-   hypotheses to the Case (§2.1), starting the Malicious one from the **threat or family the detection
+   hypotheses to the Case, starting the Malicious one from the **threat or family the detection
    named**: a named family has documented behaviour, persistence and follow-on activity, so the queries
    ask whether *those* are present rather than whether the activity is malicious in general. The name is a
    lead, not a verdict — an attribution the evidence does not support is retracted like any observation.
    Competing explanations within a side are sub-hypotheses that score for their side.
-4. **Verify or retract** each triage observation, starting from the conflict (§2.2.1). An observation that does
+4. **Verify or retract** each triage observation, starting from the conflict. An observation that does
    not hold or does not apply to this Case is marked `retracted` with the reason; the score is
    recomputed. Aim the first discriminating queries at the observations that conflict.
-5. **Run the validation queries** (§2.2.3). The playbook's queries are indicative: choose the applicable
+5. **Run the validation queries.** The playbook's queries are indicative: choose the applicable
    ones, add what the Case calls for, and seek evidence *against* the favoured side. Each query is a
    question; translate it into the query language of the bound tool through the capability binding.
    Queries must be discriminating and state the reading of both outcomes, so a negative result is
@@ -116,17 +119,17 @@ per Case: the playbook the script prints.
    shows. Observations from the same telemetry artifact count once. Record
    every query run, listed or added, with its outcome and tag, and list each result that carried no
    information under the ledger's `no_information_refs` and each query that covered the question and found
-   nothing under `scoped_negative_refs`, as in triage: `resolve.py` gives the first no weight on either side.
-   Egress rule as in triage: indicators only; several providers of one class as in triage, one
-   observation per source.
+   nothing under `scoped_negative_refs`: `resolve.py` gives the first no weight on either side.
+   Egress rule: only hashes and already-public IPs and domains leave the environment; never files, full
+   URLs or message bodies. Several providers of one class: ask each about the observables it `accepts`,
+   one observation per source.
 6. **What the source already did is not coverage.** An entity the source blocked, quarantined or removed
    carries no side and no confidence at this gate either: it is an action the Case records, and the
    questions it leaves open — how the entity arrived, what ran before it was stopped, whether the same
    thing is elsewhere — are exactly what the validation queries answer. The source's recommended actions are
-   indicative (§1.5): run the ones that bear on the Case, record each you run as the Observation it produced,
+   indicative: run the ones that bear on the Case, record each you run as the Observation it produced,
    and leave the rest alone.
-7. **Name what each observation is about.** Coverage is read off the evidence, as at triage (§2.4 covers a
-   Malicious observation as §1.5 covers an alert). Name in `about` the entities each Benign and each
+7. **Name what each observation is about.** Coverage is read off the evidence. Name in `about` the entities each Benign and each
    Malicious observation rests on, by a value the inventory holds for them (a hash, a name, an account,
    an address): a Benign observation covers every alert citing one of them and every Malicious observation
    naming one. Add to its `covers` what it explains that shares no entity with it, and leave out what it
@@ -134,7 +137,7 @@ per Case: the playbook the script prints.
    only by a Benign (High) observation that covers it, a Medium or Low one by covering Benign weights that
    add up to more. A covered observation leaves the Malicious count. Uncovered Low Malicious observations
    never block a Benign verdict, they lower its confidence and are listed as residual observations.
-8. **Resolve**, after reading the Case again (§1.1.6, §2.2.4): an alert that joined it since you read it is
+8. **Resolve**, after reading the Case again: an alert that joined it since you read it is
    investigated here and never sent back to triage. Type it and add it as in step 2, extend the queries to
    what it adds, and judge whether it changes the verdict: a repeat of an alert type or technique the Case
    already holds adds little, a new technique shows the attacker progressing along the attack path, and a
@@ -142,7 +145,7 @@ per Case: the playbook the script prints.
    `python3 scripts/resolve.py ledger.json`; it prints what covers each Malicious observation. Malicious is proven when what stands, neither retracted nor covered, scores 3 or more and an alert is at High
    confidence or an observation stands beyond the alerts (one that only restates an alert counts as it);
    Benign at 3 or more *and* every Medium or High Malicious observation retracted or covered. The script
-   prints the verdict and its confidence (§2.4) and says why the confidence moved a level; never set it by
+   prints the verdict and its confidence and says why the confidence moved a level; never set it by
    judgment. If neither side is proven, investigate what stands: enrich each new entity a standing
    observation brings (an address, a hash, an account, a command), search for it across the environment,
    compare it with its own history, and read a command for what it does. **No clock closes a Case.** When no query is left that you can run
@@ -157,11 +160,11 @@ per Case: the playbook the script prints.
    `cannot be reached`, with the reason, an answer that adds no Observation. It closes with a
    monitoring watch (`watch_until`: re-open on recurrence of the entities; active monitoring for the retention window at High or Critical
    severity) and a visibility or tuning ticket. Never "escalate".
-9. **Re-classify on evidence drift** (§2.2.5). If the objective differs from or exceeds the candidate
+9. **Re-classify on evidence drift.** If the objective differs from or exceeds the candidate
    category, change `incident_category`, re-run step 3 for the new playbook, carry every observation
    forward, and record the pivot and its reason in the Note. The classification stays provisional until
    the Incident is confirmed (step 11).
-10. **Before a close, read the scope of your grant** ([Supervision §4](references/framework/07-Governance/agentic_supervision.md)).
+10. **Before a close, check the scope of your grant.**
    Automation and agents close Cases only under an autonomy grant. The grant SHOULD cover a Case whose
    scope includes a [critical entity](references/framework/01-Foundation/definitions.md) (an asset or an
    identity with a High requirement on confidentiality, integrity or availability in the SOC Knowledge
@@ -171,8 +174,8 @@ per Case: the playbook the script prints.
    closure: a person decides on the Case's Note, and the Case is On Hold until then. An organization
    may narrow the grant further, by entity class as by alert type. Any executor may take a Case over:
    the change of assignee is a lifecycle event of the Case, and the same resolution rule applies
-   whoever the assignee is (§2.3).
-11. **On Malicious proven, assess reach first** (§2.5), held to [rules/reach.md](rules/reach.md): did the
+   whoever the assignee is.
+11. **On Malicious proven, assess reach first**, held to [rules/reach.md](rules/reach.md): did the
     activity reach the environment? It did when something landed on a device, ran, persisted, was
     delivered to a person, or was gained; activity held in a gateway's quarantine, a sandbox or a decoy
     did not. Answer for the whole activity: a control's action on one alert does not make a Case a near
@@ -184,12 +187,12 @@ per Case: the playbook the script prints.
     written (step 13) and the Case closed without response; the rest of this step is skipped. In every other
     case the activity reached the environment and you **confirm the Incident**, before writing the
     Note. **Re-assess** the severity, which stays Low to Critical on an Incident, and the Incident
-    Category from your understanding of the Incident (§1.4). The **confidence** is the resolution rule
+    Category from your understanding of the Incident. The **confidence** is the resolution rule
     applied again to the Observations that stand: it is what `resolve.py` prints on the ledger as it now
     is, and you never set it by judgment. Record a value
     that changes, with its reason, in the Note's Rationale, and treat a change of category as a
     re-classification (step 9). **Estimate** `impact_id` from what is known: with the confidence it is
-    an input of the containment autonomy matrix (Incident Response §2.1), so it is assessed here and
+    an input of the containment autonomy matrix, so it is assessed here and
     never left for Response to guess. The confidentiality and integrity requirements the SOC Knowledge
     Base records for the affected entities bear on its informational effect and the availability
     requirements on its functional effect; an entity nobody rated counts as Medium. **Plan the initial response
@@ -215,7 +218,7 @@ per Case: the playbook the script prints.
     orders them, **derives T0** — the earliest Malicious `first_seen`; context may come before it — flags the one
     entry that carries it, and fails a T0 no entry carries or a Malicious entry earlier than the T0 the Case states. The Case's `start_time` opens at the earliest Alert and moves earlier
     whenever a Malicious Observation cites an earlier event; on a confirmed Incident it is **T0**, the
-    earliest confirmed malicious event. Then, per §3.1, confirm the impact you estimated, and whether the
+    earliest confirmed malicious event. Then confirm the impact you estimated, and whether the
     Incident is **significant** under NIS2 Article 23(3) and **cross-border**; run the **retrospective
     entity sweep** through the `cases.store` capability class (Cases closed as False Positive or Benign
     in the last 90 days sharing the Incident's entities; never through `telemetry.*`, whose retention is
@@ -237,9 +240,9 @@ per Case: the playbook the script prints.
     close carries a monitoring watch and is flagged for QA sampling.
 13. **Write the Investigation Note.** It renders the Case at this gate and holds no state of its own,
     on the **same element structure as the Triage Note** — it extends and updates that Note rather than
-    mirroring it. The canonical list is
-    [Detection & Analysis §2.6](references/framework/03-Processes/02-detection_and_analysis.md), in this
-    order: **Summary** (as the Triage Note, at this gate); **Classification** (confirmed or last
+    mirroring it. The elements, in this
+    order: **Summary** (what happened and when, which entities were involved and who acted on whom, and the
+    root cause where found — how it is known and how sure you are, in prose, which is not `confidence_id`); **Classification** (confirmed or last
     candidate category, severity, confidence, impact, and on a confirmed Incident its tactics and
     techniques, significance and cross-border, and the decision: the `verdict_id` the resolution produced, with the master Case id on a
     Duplicate; a near miss is `verdict_id` 2 at `severity_id` 1, and the Classification says so in words); **Rationale** (the score of each side, the Observations that carry the verdict, the
@@ -248,48 +251,47 @@ per Case: the playbook the script prints.
     Alerts; the triage Observations, each now verified or **retracted** with the reason; and the result of
     each validation query — every one rendered with its tag, with what produced it, and with the events
     it rests on by OCSF identifier; a Malicious Observation renders the techniques it shows; the Alerts
-    also render what their detection asserted, as in the
-    Triage Note, with the remediation state of each entity **as it stands at this gate**, and any
+    also render what their detection asserted (techniques as `ID (Name)`, the threat name and family, the
+    detection source and detector), with the remediation state of each entity **as it stands at this gate**, and any
     recommended action run at this gate renders as the Observation it produced);
     **Re-classification Pivots**; **Case Timeline** (whatever the verdict: the one triage compiled, extended by
-    what this investigation established; `timeline.py` on this ledger builds it); **Response Actions** (as the Triage Note, at this
+    what this investigation established; `timeline.py` on this ledger builds it); **Response Actions** (at this
     gate: the remediation the Case references and the open tickets it raised, with their kinds — on a confirmed
     Incident this is what Response is handed, so a ticket awaiting approval renders as such); **Visibility Gaps** (or
-    "None."); **Provenance**, with the preserved-evidence pointer once §3.3 preservation has happened.
+    "None."); **Provenance**, with the pointer to the preserved evidence once it is preserved.
     There is no Executed Queries element and no Evidence References element: a query that produced a
     Observation is that Observation's `analytic`, and the identifiers are cited with each Observation.
     `python3 scripts/note_elements.py --kind investigation --note note.json` prints the elements in
     order and checks the Note — the ledger, with one field per element beside it — against those rules, reporting
-    what §2.6 requires as **failures**, which is the only thing it reports: the Note may not be written while one
+    what the framework requires as **failures**, which is the only thing it reports: the Note may not be written while one
     stands. It renders the structure and runs the
     checks; the content and the prose are yours ([rules/note-prose.md](rules/note-prose.md)). The rules
     binding the two judgment steps are [rules/verify.md](rules/verify.md) (the hypotheses and the choice
     of queries) and [rules/tag.md](rules/tag.md) (what the answers mean), given to any executor as they
     stand, as is [rules/reach.md](rules/reach.md) for the reach assessment of step 11 (`$language` in
     them is the language the deployment writes in).
-    Preserve evidence per §3.3.
-14. **Emit.** On a Confirmed Incident, the **Investigation → Response contract** of
-    [Playbook Architecture §5](references/framework/04-Playbooks/playbook_architecture.md): the triage
+    Preserve the evidence: what each Observation rests on stays retrievable for as long as the Case may be
+    reviewed, with a timestamped trail of the commands, scripts and queries run.
+14. **Emit.** On a Confirmed Incident, the **Investigation → Response contract**: the triage
     contract fields refined, plus `verdict_id` (2, at `severity_id` 2 to 5), `incident_category`, `reclassification_pivots` when the
     category changed, `impact_id`, `significant`, `cross_border`, `is_suspected_breach`,
     `attacks` (the Incident's techniques), the planned
     response actions (step 11), and `notes` carrying the Investigation Note. `start_time` is already on
     the Case and carries T0. A confirmed Incident stays In Progress: its status follows the gates of
     the response, Resolved at recovery complete (G6) and Closed when Phase 4 completes (G7). Then
-    invoke the `zerosoc-response` skill. Stakeholder notification (§3.2) is the SOC
+    invoke the `zerosoc-response` skill. Stakeholder notification is the SOC
     Manager's responsibility and starts after confirmation.
 
 ## Governance
 
-Just-in-time scope per query, Case-attributed calls, token metering per invocation
-([Guardrails §1, §4](references/framework/07-Governance/agentic_guardrails.md)). The Note is what QA
-sampling reviews ([Supervision §2](references/framework/07-Governance/agentic_supervision.md)): observations,
-tags and resolution, not transcripts. In **shadow mode** (Supervision §4) compute and record the verdict
+Just-in-time scope per query, Case-attributed calls, token metering per invocation.
+The Note is what QA sampling reviews: observations,
+tags and resolution, not transcripts. In **shadow mode** compute and record the verdict
 but apply nothing.
 
 ## Completion criteria and critical failures
 
-Complete when the Case is resolved per §2.4, reach is assessed where Malicious was proven, the
+Complete when the resolution rule has resolved the Case, reach is assessed where Malicious was proven, the
 Investigation Note is produced and the contract or the closure verdict, at `severity_id` 1, is emitted
 (a Case On Hold is not complete: it waits for its answers), plus the playbook's category-specific criteria. The playbook's **Critical
 Failures** void the run regardless of anything else; so does a verdict reached without a required query,

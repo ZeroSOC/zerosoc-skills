@@ -55,12 +55,12 @@ does not carry.
 - What the SOC Knowledge Base records of each affected entity: its kind, its requirements on
   confidentiality, integrity and availability ([critical entity](references/framework/01-Foundation/definitions.md)),
   and the classes of entities the organization reserves for approval.
-- For automation or an agent, its autonomy grant ([Supervision §4](references/framework/07-Governance/agentic_supervision.md)):
+- For automation or an agent, its autonomy grant:
   whether it holds one for containment, and up to which action impact, by action or by time window.
 
 ## Procedure
 
-1. **Confirm scope** (§1). From the contract confirm the affected entities and the category. Read the
+1. **Confirm scope.** From the contract confirm the affected entities and the category. Read the
    Case **confidence**, as the resolution rule produced it, and the Incident's **Impact**, as assessed
    at confirmation: with the impact of each action they decide what is applied without approval
    (step 4). You re-estimate neither. Read the kind and the
@@ -72,15 +72,14 @@ does not carry.
    own identity is in the scope because something ran under it, and the host is contained instead. Scope
    that expands during the response is recorded on the Case, a technique it reveals joins the Case's
    `attacks`, and the actions are re-selected for the new entities.
-2. **Regulatory clock** (§6, and Detection & Analysis §3.2). If the Incident is `significant`, the
+2. **Regulatory clock.** If the Incident is `significant`, the
    deadlines run from awareness: NIS2 early warning within 24 hours, notification within 72 hours, final
    report within one month; DORA initial, intermediate and final reports on the regulation's deadlines.
    Notification is the SOC Manager's responsibility; prepare the content from the Note and the timeline
    and record each notification (`notifications`: kind, recipient, deadline, sent time). Internal
    notification by severity: High within 30 minutes to asset owners and the security lead; Critical
    within 15 minutes to the CISO, legal, risk and executives (reference times).
-3. **Select containment actions**, starting from the ones planned at confirmation (Detection & Analysis
-   §2.5) and adding from the playbook as the scope expands. Subtract what the source has already done: an
+3. **Select containment actions**, starting from the ones planned at confirmation and adding from the playbook as the scope expands. Subtract what the source has already done: an
    entity it blocked, quarantined or removed needs no containment repeating on it, and the action is
    recorded as taken by the source rather than claimed by this run; an entity it left **active** keeps
    every action the matrix allows. Then run:
@@ -90,8 +89,8 @@ does not carry.
    its class is not plain the playbook says what decides its impact. The one mark, **requires
    approval**, is on an eradication or recovery action that destroys what the organization holds, or
    resets credentials beyond the confirmed scope. When no playbook exists for the category at this
-   framework pin, select actions from §2.1 directly.
-4. **Decide each containment action** under the autonomy matrix (§2.1):
+   framework pin, select the actions yourself from the scope and the category definition; step 4 decides each.
+4. **Decide each containment action** under the autonomy matrix:
    `python3 scripts/autonomy.py --action "isolate WS-07" --preset isolate-workstation --confidence High --impact High`.
    The matrix reads three inputs: the Case confidence, the Incident's Impact (`--impact`; when it is not
    assessed the action requires approval) and the **action's impact**, what the organization cannot use
@@ -117,8 +116,7 @@ does not carry.
    a limit on the grant, and classes of entities it reserves in the SOC Knowledge Base
    (`--reserved-class`), on which every containment action requires approval. A safety function is
    never stopped without approval (`--safety-function yes`).
-5. **Request approval** with the five-part payload the script prints
-   ([Incident Response §2.1](references/framework/03-Processes/03-response.md)): Context (category,
+5. **Request approval** with the five-part payload the script prints: Context (category,
    severity, confidence, the Incident's Impact, why Malicious was proven with score and observations),
    Evidence (observations with tags, event references, queries), the action and the reason the matrix
    gives for requiring approval (the action's impact, the Incident's Impact and the confidence; the
@@ -129,7 +127,7 @@ does not carry.
    event. While pending, apply what the matrix allows and continue the investigation. Waiting time is
    HITL dwell.
 6. **Apply and record** each containment action: entity, timestamp, how it is reversed. An identity is
-   contained **where it is held** (§2): an on-premises account is disabled in the directory that manages it
+   contained **where it is held**: an on-premises account is disabled in the directory that manages it
    and its synchronized cloud copy as well; sessions are ended by each system that granted them; a
    credential is reset where it is managed; a local account is disabled on the host that holds it. An
    action no means you hold reaches is handed to a person as a task stating the steps, keeps its place in
@@ -139,7 +137,7 @@ does not carry.
    hosts, no traffic to blocked infrastructure, no successful authentication by disabled identities);
    correct containment that has not held. Containment is completed (**G4**) when the initial
    containment actions are applied and confirmed: record when.
-7. **Eradicate** (§3). The matrix covers containment only: an eradication or recovery action that
+7. **Eradicate.** The matrix covers containment only: an eradication or recovery action that
    destroys what the organization holds (a purge, a wipe, a re-image, a deletion) requires approval,
    requested as step 5 states, and `autonomy.py` answers so for the presets `purge-email` and
    `wipe-reimage-delete`. Remove artifacts and the persistence the timeline identified (tasks, services,
@@ -148,14 +146,14 @@ does not carry.
    compromised or exposed and of the secrets they could reach. A reset broader than the confirmed scope
    requires approval (preset `mass-credential-reset`). A foothold not identified by the investigation expands the scope (step 1).
    Eradication is verified (**G5**) when every action is confirmed and no foothold is left: record when.
-8. **Recover** (§4): monitor the affected entities for the verification window (24 hours of normal
+8. **Recover**: monitor the affected entities for the verification window (24 hours of normal
    operation, reference value) before lifting containment; restore from known-good images or backups
    taken before T0 and check restored data for the eradicated artifacts; lift egress blocks, isolation
    and suspensions gradually, each removal recorded, with the Incident's detections kept active.
-9. **Transition** (§5). When containment is lifted and services are restored, recovery is complete
+9. **Transition.** When containment is lifted and services are restored, recovery is complete
    (**G6**): set the Case's `status_id` to Resolved (4) and hand the Case, its timeline, Notes and
    metrics to Phase 4 post-incident activity; feed indicators and lure patterns to Phase 1 as tuning
-   signals. The metrics are those of Operational Metrics §4: T0, the Incident's `start_time`, anchors
+   signals. The metrics: T0, the Incident's `start_time`, anchors
    MTTD; MTTC runs from the originating Alert received (G1) to containment completed (G4); MTTR is
    Mean Time To Respond and starts at G1. Where MTTR stops is not yet settled in the
    framework, containment completed (G4) or eradication verified (G5): record the time of each gate
