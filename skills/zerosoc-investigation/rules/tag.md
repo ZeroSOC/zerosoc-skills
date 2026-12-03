@@ -15,11 +15,12 @@ executor puts that language in its place; read as it is, it means the language o
   threat-intelligence match, names none, and so do Benign observations and context.
 - A query that was not run, or whose answer says the source could not answer, produces **no**
   observation: it is a visibility gap, never a Benign observation.
-- Evidence that **explains** what the alerts fired on is a Benign observation, not context. The Benign
-  hypothesis is proven by evidence, like the Malicious one: a record of authorization is one way to
-  prove it, and the absence of such a record proves nothing either way. When an answer shows what
-  the activity actually was — the tooling it ran, what launched it, the artifacts it left — tag it
-  Benign at the confidence the evidence carries, and say which alerts it explains.
+- Evidence that **explains** what the alerts fired on is a Benign observation. It shows the activity
+  authorized, by a statement of whoever is accountable for it that the observation cites, or it shows
+  the detection misfired, on activity that is not what its description says it fires on: record which
+  in `condition`, `"benign"` or `"false_positive"`. The playbook's two lists of conditions are examples
+  of each. The absence of a record of authorization proves nothing either way. An answer that only
+  shows the alerted activity took place explains nothing: it confirms the alert, on the Malicious side.
 - A search for a record that approves, authorizes or sanctions the activity (an approval, a change,
   a role grant, a sanctioned test, an exception) that finds none is no information, whichever source
   answered it, an empty directory or sign-in search included: list it under `no_information_refs`,
