@@ -3,8 +3,8 @@ name: zerosoc-investigation
 description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b). Selects the Investigation and Response playbook by candidate Incident Category, verifies or retracts the triage observations, runs discriminating validation queries tagged Malicious or Benign with a confidence, resolves the verdict by score and coverage, tells an Incident from a near miss by whether the activity reached the environment, and produces the Investigation Note plus the Investigation to Response contract or the closure verdict. Use for a Case promoted at triage or opened by threat hunting.
 license: Apache-2.0
 metadata:
-  version: "0.6.2"
-  framework: "zerosoc-framework@673b852 (2026-12-03)"
+  version: "0.6.3"
+  framework: "zerosoc-framework@1940cf8 (2026-12-04)"
   status: draft
   author: ZeroSOC
 ---
