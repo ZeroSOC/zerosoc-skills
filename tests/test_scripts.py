@@ -130,9 +130,9 @@ class TriageRule(unittest.TestCase):
         r = triage.decide(ledger)
         self.assertEqual(r["decision"], "Promote"); self.assertEqual(r["restated_alerts"], [])
 
-    def test_the_verdict_a_close_carries_is_read_off_the_named_condition(self):
-        # §1.5: Benign (5) when the highest-confidence covering observation names a Benign condition,
-        # False Positive (1) otherwise — both kinds at that confidence, or no condition named at all
+    def test_the_verdict_a_close_carries_is_what_the_strongest_explanation_shows(self):
+        # §1.5: Benign (5) when the highest-confidence covering observation shows an authorization,
+        # False Positive (1) otherwise — both kinds at that confidence, or none recorded
         def ledger(*obs):
             return {"alerts": [{"id": "A", "type": "x", "entity": "h", "confidence": "Medium"}],
                     "observations": [dict(o, side="Benign", covers=["A"], event_refs=["EVT"]) for o in obs]}
@@ -148,7 +148,7 @@ class TriageRule(unittest.TestCase):
                                  {"id": "B2", "confidence": "High", "condition": "false_positive"}))
         self.assertEqual(r["verdict_id"], 1, "both kinds at the same confidence: False Positive")
         r = triage.decide(ledger({"id": "B1", "confidence": "High", "condition": None}, {"id": "B2", "confidence": "Low", "condition": None}))
-        self.assertEqual(r["verdict_id"], 1, "explained but no condition named: False Positive")
+        self.assertEqual(r["verdict_id"], 1, "explained but nothing recorded: False Positive")
         self.assertEqual(r["emit"], "tuning ticket to Phase 1")
         r = triage.decide(ledger({"id": "B1", "confidence": "High", "condition": None}, {"id": "B2", "confidence": "High", "condition": "benign"}))
         self.assertEqual(r["verdict_id"], 5, "an unnamed observation beside a named Benign one names nothing against it")
@@ -261,7 +261,7 @@ class CoverageReadOffTheEvidence(unittest.TestCase):
 
 
 class ResolutionRule(unittest.TestCase):
-    def test_benign_proven_carries_the_verdict_of_the_named_condition(self):
+    def test_benign_proven_carries_the_verdict_of_what_the_explanation_shows(self):
         # §2.4 applies §1.5's rule to the same two verdicts
         def ledger(*obs):
             return {"observations": [dict(o, side="Benign", event_refs=["EVT"]) for o in obs]}

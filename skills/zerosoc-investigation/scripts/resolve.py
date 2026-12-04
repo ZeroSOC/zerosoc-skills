@@ -49,10 +49,10 @@ is read without the first kind, on either side, and one resting on them alone ca
 ("no_information"); on the Malicious side, one resting on them and one alert counts as that alert. A
 reference is one kind or the other, never both. A ledger with no "scoped_negative_refs" key is read the same
 way, and "no_information_note" says so (scripts/no_information.py).
-"condition" on a Benign observation is the kind of the triage playbook condition it named, read off the list
-the condition belongs to, never a kind the executor labelled itself; on Benign
-proven the verdict is Benign (5) when the Benign observation of the highest confidence names a Benign
-condition and no False Positive one is named at that confidence, False Positive (1) otherwise.
+"condition" on a Benign observation is what it shows: "benign" an authorization it cites, "false_positive"
+a detection that misfired; on Benign proven the verdict is Benign (5) when the Benign observation of the
+highest confidence shows an authorization and none at that confidence a misfire, False Positive (1)
+otherwise.
 --benign-kind is read only for a
 ledger whose observations carry no "condition" key, written before it existed.
 A covered Malicious observation leaves the count, like a retracted one: it adds nothing to the Malicious
@@ -294,9 +294,9 @@ EMIT = {1: "tuning ticket to Phase 1", 5: "exception ticket: the Knowledge Base 
 
 
 def benign_verdict(ben):
-    """The verdict a Benign proof carries, from the conditions the Benign observations named: Benign (5)
-    when the one of the highest confidence names a Benign condition and no False Positive one is named at
-    that confidence, False Positive (1) otherwise. None for a ledger that predates the field."""
+    """The verdict a Benign proof carries, from what the Benign observations show: Benign (5) when the one of
+    the highest confidence shows an authorization and none at that confidence a misfire, False Positive (1)
+    otherwise. None for a ledger that predates the field."""
     if not any("condition" in f for f in ben):
         return None, None
     top = max((W[f["confidence"]] for f in ben), default=0)

@@ -49,10 +49,10 @@ never both. A ledger with no "scoped_negative_refs" key is read the same way, an
 so (scripts/no_information.py). "first_seen" is when the thing it reports
 happened (not when the observation was made) and "timeline" flags it for the Case Timeline: this rule reads
 neither, and note_elements.py and timeline.py read them from this same ledger.
-"condition" on a Benign observation is the kind of the playbook condition it named, read off the list the
-condition belongs to — never a kind the executor labelled itself. The verdict a
-Close carries is the rule's: Benign (5) when the covering observation of the highest confidence names a
-Benign condition, False Positive (1) otherwise — both kinds at that confidence, or no condition named at all.
+"condition" on a Benign observation is what it shows: "benign" an authorization it cites, "false_positive"
+a detection that misfired. The verdict a Close carries is the rule's: Benign (5) when the covering
+observation of the highest confidence shows an authorization, False Positive (1) otherwise: both kinds at
+that confidence, or none recorded.
 --close-as is read only for a ledger whose observations carry no "condition" key, written before it existed.
 A Close states "severity_id" 1 (Informational), whichever verdict it carries: every closing verdict other
 than an Incident sets the Case's severity to it, so that a closed Case is never read as a
@@ -118,12 +118,11 @@ def restates_alerts(f, ids, empty=frozenset()):
 
 
 def close_verdict(covering):
-    """The verdict a Close carries, from the conditions the covering Benign observations named.
+    """The verdict a Close carries, from what the covering Benign observations show.
 
-    The covering observation of the highest confidence decides: Benign (5) when it names a Benign
-    condition and no False Positive one is named at that confidence; False Positive (1) otherwise —
-    including when no covering observation names a condition of either list. None when the ledger
-    predates the field: no observation carries a "condition" key at all."""
+    The covering observation of the highest confidence decides: Benign (5) when it shows an authorization
+    and none at that confidence shows a misfire; False Positive (1) otherwise, including when none records
+    what it shows. None when the ledger predates the field: no observation carries a "condition" key."""
     if not any("condition" in f for f in covering):
         return None, None
     top = max((W[f["confidence"]] for f in covering), default=0)
@@ -230,11 +229,11 @@ def _decide(ledger):
         covering_ids = {i for c in coverage for i in c["covering"]}
         verdict_id, verdict = close_verdict([b for b in ben if b["id"] in covering_ids])
         if verdict_id is None:
-            result.update(decision="Close", verdict_id=None, severity_id=CLOSED, verdict="False Positive (1) if a False Positive condition explains the alerts; Benign (5) if a Benign condition does (use --close-as)")
+            result.update(decision="Close", verdict_id=None, severity_id=CLOSED, verdict="False Positive (1) if the detection misfired; Benign (5) if an authorization explains the alerts (use --close-as)")
         else:
             result.update(decision="Close", verdict_id=verdict_id, verdict=verdict, severity_id=CLOSED, emit=EMIT[verdict_id],
-                          verdict_rule="the covering observation of the highest confidence names a Benign condition" if verdict_id == 5
-                          else "no Benign condition named by a covering observation of the highest confidence")
+                          verdict_rule="the covering observation of the highest confidence shows an authorization" if verdict_id == 5
+                          else "the covering observations of the highest confidence show no authorization, or a misfire too")
     else:
         why = []
         if mal: why.append("Malicious observations exist beyond the alerts: " + ", ".join(f["id"] for f in mal))

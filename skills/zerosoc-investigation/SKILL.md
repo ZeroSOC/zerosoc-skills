@@ -3,8 +3,8 @@ name: zerosoc-investigation
 description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b). Selects the Investigation and Response playbook by candidate Incident Category, verifies or retracts the triage observations, runs discriminating validation queries tagged Malicious or Benign with a confidence, resolves the verdict by score and coverage, tells an Incident from a near miss by whether the activity reached the environment, and produces the Investigation Note plus the Investigation to Response contract or the closure verdict. Use for a Case promoted at triage or opened by threat hunting.
 license: Apache-2.0
 metadata:
-  version: "0.6.2"
-  framework: "zerosoc-framework@673b852 (2026-12-03)"
+  version: "0.6.3"
+  framework: "zerosoc-framework@1940cf8 (2026-12-04)"
   status: draft
   author: ZeroSOC
 ---
@@ -233,10 +233,10 @@ per Case: the playbook the script prints.
     cites that statement. Every close of this skill (False Positive, Benign, Duplicate, Insufficient
     Data, near miss) sets `severity_id` to 1 (Informational), as `resolve.py` prints: the source's own
     severity stays in `vendor_attributes`. Every close also sets `status_id` to Closed (5), at gate G3. Which of the two is the rule's, and
-    `resolve.py` prints it: a Benign observation carries in the ledger the kind of the triage playbook
-    condition it named, read off the list the condition is in — `"condition": "false_positive"` or
-    `"benign"` — and the Case closes as Benign when the Benign observation of the highest confidence
-    names a Benign condition, as False Positive otherwise, no condition named included. A Low-confidence
+    `resolve.py` prints it: a Benign observation records in the ledger what it shows, `"condition":
+    "benign"` for an authorization it cites, `"false_positive"` for a detection that misfired, and the
+    Case closes as Benign when the Benign observation of the highest confidence shows an authorization,
+    as False Positive otherwise. A Low-confidence
     close carries a monitoring watch and is flagged for QA sampling.
 13. **Write the Investigation Note.** It renders the Case at this gate and holds no state of its own,
     on the **same element structure as the Triage Note** — it extends and updates that Note rather than

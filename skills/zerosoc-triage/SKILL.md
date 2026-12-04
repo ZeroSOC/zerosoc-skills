@@ -3,8 +3,8 @@ name: zerosoc-triage
 description: Triage a security alert under the ZeroSOC Framework (Phase 2.a). Selects the domain triage playbook, enriches the entities, tags every observation Malicious or Benign with a confidence, applies the coverage rule to decide Close (False Positive, Benign, Duplicate) or Promote, and produces a conformant Triage Note plus the Triage to Investigation contract. Use when an alert, a detection, a user report or any suspected-incident intake needs a disposition.
 license: Apache-2.0
 metadata:
-  version: "0.6.2"
-  framework: "zerosoc-framework@673b852 (2026-12-03)"
+  version: "0.6.3"
+  framework: "zerosoc-framework@1940cf8 (2026-12-04)"
   status: draft
   author: ZeroSOC
 ---
@@ -162,9 +162,8 @@ Read per alert: the playbook section the script prints.
    the asset, data or policy says so and the observation cites that statement.
    A `Benign (High)` observation is one that **explains** an alert: an approved exception or documented
    change in the Knowledge Base, an authorized test window covering the host and time, a known-benign
-   recurrence with the same parameters. Check the playbook's **False Positive conditions** (the detection
-   misfired) and **Benign conditions** (authorized activity that legitimately matches) and record which
-   one applies, as they lead to different verdicts. Name in `about` the entities a Benign observation rests
+   recurrence with the same parameters. A result that only shows the alerted activity took place confirms
+   the alert, on the Malicious side. Name in `about` the entities a Benign observation rests
    on: it covers every alert citing them. A prior Case's verdict is context, never a verdict: verify its
    reasoning applies to *this* Case. A campaign across many entities is one Case, at the campaign's severity.
 8. **Classify.** Validate or override the source `severity_id` from asset criticality, identity
@@ -231,10 +230,11 @@ Read per alert: the playbook section the script prints.
     which every Close sets and `triage_decide.py` prints: the source's own severity stays in
     `vendor_attributes`. A Close sets `status_id` to Closed (5): the triage disposition is gate G2,
     and a Case closed there passes no further gate. Which of
-    1 and 5 is the rule's, and `triage_decide.py` prints it: each covering Benign observation carries in the
-    ledger the kind of the condition it named, read off the list the condition is in — `"condition":
-    "false_positive"` or `"benign"` — and the Case closes as Benign when the covering observation of the
-    highest confidence names a Benign condition, as False Positive otherwise, no condition named included. A
+    1 and 5 is the rule's, and `triage_decide.py` prints it: each covering Benign observation records in the
+    ledger what it shows, `"condition": "benign"` for an authorization it cites, `"false_positive"` for
+    a detection that misfired (the playbook's two lists are examples of each), and the Case closes as
+    Benign when the covering observation of the highest confidence shows an authorization, as False
+    Positive otherwise. A
     Malicious observation resting on the alert records alone is set aside as a restatement of the alerts
     (`restated_alerts`) and never promotes by itself. On
     Promote: `verdict_id` stays 0, `status_id` stays In Progress and the Case carries the **Triage → Investigation contract**: `uid`,

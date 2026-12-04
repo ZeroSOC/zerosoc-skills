@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.6.3 (2026-12-04) — conforms to zerosoc-framework@1940cf8
+
+What a Benign observation shows is the executor's reading, and a confirmation of the alert is
+Malicious. No script interface changes.
+
+- **`condition` records what an explanation shows**: `"benign"` when the activity is authorized by a
+  statement the observation cites, `"false_positive"` when the detection misfired. The playbook's Benign
+  and False Positive conditions are examples of each; the observation no longer names one of them.
+- **A result that only shows the alerted activity took place confirms the alert, on the Malicious
+  side** (`rules/checks.md`, `rules/tag.md`, triage step 7). The investigation's tagging rules no longer
+  ask for a Benign tag on an answer that shows what the activity actually was: in two lab replays a
+  query confirming a log clearing was tagged Benign (High) and covered the alert.
+- **Framework pin to `1940cf8`**: a Close is Benign when an authorization explains it, False Positive
+  otherwise; the references are regenerated.
+
+**For an implementation.** `condition` keeps its two values and the scripts read it as before. An
+implementation that asks the executor for a playbook condition's id should ask for the reading
+instead.
+
 ## v0.6.2 (2026-12-03) — conforms to zerosoc-framework@673b852
 
 The instructions state each rule where it applies; no rule changes and no script behaviour changes.
