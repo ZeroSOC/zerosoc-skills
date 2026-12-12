@@ -62,7 +62,8 @@ Observations with side null are context and do not score.
 Which alerts a Benign observation covers is read off the evidence, not chosen: "about" (and "artifact") name
 the entities of "entities" it rests on, by any value the inventory holds for them (a name, a hash, a sign-in
 name; case and a type prefix such as "sha256:" aside), and it covers every alert citing one of them, besides
-any alert "covers" names. An alert it does not explain is left out only through "not_covering" with a reason.
+any alert "covers" names, and none on an asset or an identity it is not about. An alert it does not explain is left out only
+through "not_covering" with a reason.
 An observation naming neither entity nor alert covers none. A ledger with no "entities", written before them,
 reads one naming no alert as covering every alert. "coverage_note" reports each of these readings.
 Prints the decision, the coverage per alert, the confidence leaving triage and the verdict to record.
@@ -80,7 +81,7 @@ try:
 except ImportError:
     decision_notes = neutralized = techniques_of = None
 from confidence import LEVELS, W, alert_confidence  # the shared confidence derivation
-from coverage import alerts_citing as citing_of, covered as is_covered, explained_at, named  # one coverage rule at both gates
+from coverage import alerts_citing as citing_of, cited, covered as is_covered, explained_at, named, same_scope, scopes_of  # one coverage rule at both gates
 
 
 def _key(a):
@@ -167,6 +168,10 @@ def covered_alerts(b, ledger, citing, groups, notes):
         named |= found or set()
     if b.get("artifact"):  # what it counts once by is what it rests on, where the inventory names it
         named |= citing.get(_named(b["artifact"]), set())
+    # an observation about one asset or one identity covers no alert on another
+    scopes = scopes_of(ledger.get("entities"))
+    mine = {_named(v) for v in [*(b.get("about") or []), b.get("artifact")] if v}
+    named = {a for a in named if same_scope(mine, cited(scopes, [a]), scopes)}
     excluded = set()
     for exclusion in b.get("not_covering") or []:
         alert = exclusion.get("alert") if isinstance(exclusion, dict) else exclusion

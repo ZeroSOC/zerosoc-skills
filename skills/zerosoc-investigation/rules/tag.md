@@ -16,7 +16,8 @@ executor puts that language in its place; read as it is, it means the language o
 - A query that was not run, or whose answer says the source could not answer, produces **no**
   observation: it is a visibility gap, never a Benign observation.
 - Evidence that **explains** what the alerts fired on is a Benign observation. It shows the activity
-  authorized, by a statement of whoever is accountable for it that the observation cites, or it shows
+  authorized, by a statement of whoever is accountable for it that names the activity and that the
+  observation cites, or it shows
   the detection misfired, on activity that is not what its description says it fires on: record which
   in `condition`, `"benign"` or `"false_positive"`. The playbook's two lists of conditions are examples
   of each. The absence of a record of authorization proves nothing either way. An answer that only
@@ -43,7 +44,7 @@ executor puts that language in its place; read as it is, it means the language o
   then is the resolution rule computes.
 - Coverage is read off the evidence, never marked: a Benign observation covers the alerts citing an
   entity it is `about`, the Malicious observations naming one, and what it names in `covers`, less
-  what it leaves out through `not_covering` with a reason. Link a Malicious observation to the Benign
+  what it leaves out through `not_covering` with a reason. An observation about one asset or one identity covers nothing on another of its kind. Link a Malicious observation to the Benign
   observations that account for that specific observation on evidence. Do not link one because a
   verdict would be tidier, and do not leave out one the evidence plainly accounts for: the first
   invents a Benign verdict, the second invents an Incident. Uncovered Low Malicious observations do

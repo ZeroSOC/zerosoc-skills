@@ -1,15 +1,13 @@
 ---
 title: Identity Entity Enrichment
 type: reference
-last_updated: 2026-11-12
+last_updated: 2026-12-12
 license: Apache-2.0
 status: draft
 ---
-<!-- generated from zerosoc-framework@1940cf8a66c4 : 04-Playbooks/99-Shared/sub_enrichment_identity.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@304fd867feb0 : 04-Playbooks/99-Shared/sub_enrichment_identity.md — do not edit; regenerate with tools/build_references.py -->
 
 # Identity Entity Enrichment
-
-> **Draft.** This enrichment reference has not been verified in detail. Treat it as a proposal open to review rather than as guidance to follow, and expect it to change.
 
 Enrichment content for **identity** entities: user, account, service principal, and the sessions and tokens they hold. This is one of the phase-neutral per-entity enrichment sub-playbooks consumed by both Triage and Investigation ([Detection & Analysis](../../03-Processes/02-detection_and_analysis.md)); the entity concept and its OCSF mapping are defined in the [Entity definitions](../../01-Foundation/definitions.md). What may leave the environment during enrichment is governed by [Data-Handling & OSINT Egress Boundaries](../../07-Governance/agentic_guardrails.md#3-data-handling--osint-egress-boundaries).
 
@@ -35,7 +33,6 @@ Sibling references: [Identity](sub_enrichment_identity.md) · [Asset](sub_enrich
 ## Produces
 
 - **Identity context summary** — type, role, department, privilege level, VIP or high-risk flag.
-- **Authorization assessment** — whether the observed action is in scope for this identity and whether an approved exception or change covers it.
-- **Baseline deviation assessment** — which locations, devices, hours or applications in the Case are new for the identity.
+- **Activity summary and baseline deviation assessment** — the sign-ins and operations before and after the alert, and which locations, devices, hours or applications are new for the identity.
 - **Recent-change summary** — credential, MFA, role and consent changes in the days before the alert.
 - **Reach and session inventory** — effective access and active sessions, for scope and containment.

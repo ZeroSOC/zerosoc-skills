@@ -1,15 +1,13 @@
 ---
 title: Artifact Entity Enrichment
 type: reference
-last_updated: 2026-09-19
+last_updated: 2026-12-12
 license: Apache-2.0
 status: draft
 ---
-<!-- generated from zerosoc-framework@1940cf8a66c4 : 04-Playbooks/99-Shared/sub_enrichment_artifact.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@304fd867feb0 : 04-Playbooks/99-Shared/sub_enrichment_artifact.md — do not edit; regenerate with tools/build_references.py -->
 
 # Artifact Entity Enrichment
-
-> **Draft.** This enrichment reference has not been verified in detail. Treat it as a proposal open to review rather than as guidance to follow, and expect it to change.
 
 Enrichment content for **artifact** entities (file, hash, process, registry key; the **email message** artifact has its own [sub-playbook](sub_enrichment_email_message.md)). This is one of the phase-neutral per-entity enrichment sub-playbooks consumed by both the Triage and Investigation methods ([Detection & Analysis](../../03-Processes/02-detection_and_analysis.md)); the entity concept and its OCSF mapping are defined in the [Entity definitions](../../01-Foundation/definitions.md). Data-handling and OSINT egress constraints on *how* enrichment is performed are canonical in [Data-Handling & OSINT Egress Boundaries §4](../../07-Governance/agentic_guardrails.md).
 
@@ -17,8 +15,8 @@ Sibling references: [Identity](sub_enrichment_identity.md) · [Asset](sub_enrich
 
 ## Process
 
-- Reconstruct the process lineage in both directions: the ancestors show how the process was started, the child processes show what it went on to do. Intent is read from both, never from the parent alone.
-- Resolve signer/publisher; flag unsigned or anomalously-parented processes, and child processes the binary has no reason to run.
+- Reconstruct the process tree: the ancestors show how the process was started, the children what it went on to do, the siblings what else its parent started. Intent is read from all of them.
+- Resolve each signer or publisher, and enrich every hash, address, domain and file the tree's command lines carry as an entity of its own.
 - Decode/deobfuscate encoded command lines to reveal the underlying action.
 
 ## File
@@ -29,6 +27,6 @@ Sibling references: [Identity](sub_enrichment_identity.md) · [Asset](sub_enrich
 
 ## Produces
 
-- **Process lineage and signer assessment** — reconstructed lineage, ancestors and child processes, plus signer/publisher status, flagging unsigned or anomalously-parented processes and child processes the binary has no reason to run.
+- **Process tree and signer assessment** — ancestors, children and siblings, their signers, and the indicators their command lines carry.
 - **Hash reputation and family attribution** — multi-engine reputation verdict and malware family attribution for the file hash.
 - **Path legitimacy assessment** — whether the file resides in a sanctioned install location or a world-writable/anomalous path.

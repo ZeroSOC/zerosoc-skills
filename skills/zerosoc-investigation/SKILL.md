@@ -1,10 +1,10 @@
 ---
 name: zerosoc-investigation
-description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b). Selects the Investigation and Response playbook by candidate Incident Category, verifies or retracts the triage observations, runs discriminating validation queries tagged Malicious or Benign with a confidence, resolves the verdict by score and coverage, tells an Incident from a near miss by whether the activity reached the environment, and produces the Investigation Note plus the Investigation to Response contract or the closure verdict. Use for a Case promoted at triage or opened by threat hunting.
+description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b). Selects the investigation playbook by candidate Incident Category, verifies or retracts the triage observations, runs discriminating validation queries tagged Malicious or Benign with a confidence, resolves the verdict by score and coverage, tells an Incident from a near miss by whether the activity reached the environment, and produces the Investigation Note plus the Investigation to Response contract or the closure verdict. Use for a Case promoted at triage or opened by threat hunting.
 license: Apache-2.0
 metadata:
-  version: "0.6.3"
-  framework: "zerosoc-framework@1940cf8 (2026-12-04)"
+  version: "0.7.0"
+  framework: "zerosoc-framework@304fd86 (2026-12-12)"
   status: draft
   author: ZeroSOC
 ---
@@ -93,9 +93,10 @@ per Case: the playbook the script prints.
    the category is decided by the adversary's **objective and impact**, read in
    [incident_categories.md](references/framework/02-Taxonomy/incident_categories.md) against what the
    Note and the inventory show, held to [rules/category.md](rules/category.md). Then run
-   `python3 scripts/select_playbook.py --category IC-01 --section Investigation --bindings zerosoc.capabilities.json`.
-   It prints the version, the required data sources, the visibility gaps to record, and the Investigation
-   section (hypotheses, validation queries with their outcome tags, re-classification pivots). Record the
+   `python3 scripts/select_playbook.py --category IC-01 --bindings zerosoc.capabilities.json`.
+   It prints the version, the required data sources, the visibility gaps to record, and the playbook
+   (hypotheses, validation queries with their outcome tags, re-classification pivots, the category's
+   completion criteria and critical failures, hunting pivots). Record the
    selection in the ledger (`playbook`, `playbook_version`, `incident_category`), and again after a
    re-classification pivot: the Note's Provenance repeats it. If no
    playbook exists for the category at this framework pin, form the hypotheses and the queries yourself from
@@ -109,8 +110,13 @@ per Case: the playbook the script prints.
 4. **Verify or retract** each triage observation, starting from the conflict. An observation that does
    not hold or does not apply to this Case is marked `retracted` with the reason; the score is
    recomputed. Aim the first discriminating queries at the observations that conflict.
-5. **Run the validation queries.** The playbook's queries are indicative: choose the applicable
-   ones, add what the Case calls for, and seek evidence *against* the favoured side. Each query is a
+5. **Run the validation queries.** Ask again the triage questions the verdict turns on (role,
+   explanation on record, threat intelligence, process tree, originating process, source and target
+   activity, baseline, prior Cases, campaign), now over the whole environment and a longer window, and
+   run the playbook's queries. They are indicative: choose the applicable ones, add what the Case calls
+   for, such as detonating a file in an isolated sandbox or asking a person what they did (the answer is
+   an observation), and seek evidence *against* the favoured side. A Benign hypothesis is proven by the
+   records that explain the activity, which the playbook names. Each query is a
    question; translate it into the query language of the bound tool through the capability binding.
    Queries must be discriminating and state the reading of both outcomes, so a negative result is
    evidence too (a clean hash is a `Benign` observation, not silence). Tag each result as the query's mapping
@@ -133,7 +139,8 @@ per Case: the playbook the script prints.
    Malicious observation rests on, by a value the inventory holds for them (a hash, a name, an account,
    an address): a Benign observation covers every alert citing one of them and every Malicious observation
    naming one. Add to its `covers` what it explains that shares no entity with it, and leave out what it
-   names but does not explain through `not_covering`, each with the reason. A High observation is covered
+   names but does not explain through `not_covering`, each with the reason. An observation about one
+   asset or one identity covers nothing on another of its kind. A High observation is covered
    only by a Benign (High) observation that covers it, a Medium or Low one by covering Benign weights that
    add up to more. A covered observation leaves the Malicious count. Uncovered Low Malicious observations
    never block a Benign verdict, they lower its confidence and are listed as residual observations.
@@ -293,6 +300,7 @@ but apply nothing.
 
 Complete when the resolution rule has resolved the Case, reach is assessed where Malicious was proven, the
 Investigation Note is produced and the contract or the closure verdict, at `severity_id` 1, is emitted
-(a Case On Hold is not complete: it waits for its answers), plus the playbook's category-specific criteria. The playbook's **Critical
-Failures** void the run regardless of anything else; so does a verdict reached without a required query,
-a closure that leaves a confirmed foothold, or a Note whose material observations lack event references.
+(a Case On Hold is not complete: it waits for its answers), plus the playbook's category-specific criteria.
+These void the run regardless of anything else: a close with a query the playbook requires left
+unanswered, evidence of another category's objective left without a re-classification, a Note whose
+material observations lack event references, and the playbook's own critical failures.

@@ -2,7 +2,8 @@
 """Select a ZeroSOC playbook and report visibility gaps. Standard library only.
 
   select_playbook.py --domain Endpoint [--alert-type "Malware / loader execution"] [--bindings zerosoc.capabilities.json] [--json]
-  select_playbook.py --category IC-01 [--section Investigation] [--bindings ...] [--json]
+  select_playbook.py --category IC-01 [--section Hypotheses] [--bindings ...] [--json]
+  select_playbook.py --category IC-01 --response [--section Containment] [--bindings ...] [--json]
   select_playbook.py --technique T1003 --technique T1021.002 [--json]
   select_playbook.py --list
 
@@ -13,10 +14,12 @@ A sub-technique the tables do not hold falls back to its parent; a technique the
 reported, never dropped, and never renamed.
 
 Paths are relative to the skill directory (references/framework/...). Triage playbooks are matched on the
-frontmatter `domain`; Investigation & Response playbooks on `incident_category`, with the catch-all
-00-generic.md as fallback when present. Prints the playbook path and version (last_updated), the
+frontmatter `domain`; investigation playbooks on `incident_category`, with the catch-all
+00-generic.md as fallback when present; with --response, the category's response playbook, which has
+no catch-all: a category without one (exit 2) is answered by the common actions of Incident Response
+§2-§4 alone. Prints the playbook path and version (last_updated), the
 required data sources with their availability from the binding file, then the requested section or the
-whole body. With --json, prints a JSON object instead (path, version, required_data_sources,
+whole body; with --alert-type, the domain's common checks precede the alert type's section. With --json, prints a JSON object instead (path, version, required_data_sources,
 visibility_gaps, section text).
 """
 import argparse, glob, json, os, re, sys
@@ -49,14 +52,18 @@ def parse_frontmatter(text):
     return fields, body
 
 
+SETS = {"triage": "04-Playbooks/01-Triage", "investigation": "04-Playbooks/02-Investigation",
+        "response": "04-Playbooks/03-Response"}
+
+
 def load_playbooks(root):
     out = []
-    for sub in ("04-Playbooks/01-Triage", "04-Playbooks/02-Investigation-Response"):
+    for kind, sub in SETS.items():
         for path in sorted(glob.glob(os.path.join(root, sub, "*.md"))):
             if os.path.basename(path).startswith("_"):
                 continue
             fields, body = parse_frontmatter(open(path, encoding="utf-8").read())
-            out.append({"path": path, "rel": os.path.relpath(path, root), "fields": fields, "body": body})
+            out.append({"path": path, "rel": os.path.relpath(path, root), "set": kind, "fields": fields, "body": body})
     return out
 
 
@@ -123,7 +130,7 @@ def technique_index(root=ROOT):
     """Technique id -> {name, categories, alert_types, domains}, read from the framework's own tables.
 
     Every table row that names a technique is read: an alert catalog carries the technique and the
-    candidate Incident Categories of an alert type in one row, and an Investigation & Response playbook
+    candidate Incident Categories of an alert type in one row, and an investigation playbook
     carries its category in the frontmatter and its techniques under `mitre_ttps`. A name is recorded
     only where the framework writes one, so a technique it never names is never given a name here.
     """
@@ -224,6 +231,7 @@ def main():
     ap.add_argument("--alert-type")
     ap.add_argument("--technique", action="append", default=[],
                     help="a technique the detection named; repeatable. Prints what the framework calls it and the categories it points at")
+    ap.add_argument("--response", action="store_true", help="with --category: the response playbook")
     ap.add_argument("--section")
     ap.add_argument("--bindings")
     ap.add_argument("--list", action="store_true")
@@ -255,9 +263,14 @@ def main():
             print(f"no triage playbook for domain '{a.domain}' at this framework pin; use the domain's alert catalog in 02-Taxonomy/alert_types.md: its checks, enriched and tagged as the playbooks' are", file=sys.stderr)
             sys.exit(2)
     elif a.category:
-        chosen = next((b for b in books if str(b["fields"].get("incident_category", "")).upper() == a.category.upper()), None)
+        kind = "response" if a.response else "investigation"
+        chosen = next((b for b in books if b["set"] == kind
+                       and str(b["fields"].get("incident_category", "")).upper() == a.category.upper()), None)
+        if not chosen and a.response:
+            print(f"no response playbook for {a.category}: the common actions of Incident Response §2-§4 apply alone", file=sys.stderr)
+            sys.exit(2)
         if not chosen:
-            chosen = next((b for b in books if b["rel"].endswith("00-generic.md")), None)
+            chosen = next((b for b in books if b["set"] == "investigation" and b["rel"].endswith("00-generic.md")), None)
             if chosen:
                 print(f"no playbook for {a.category}; using the catch-all", file=sys.stderr)
             else:
@@ -268,6 +281,9 @@ def main():
     text = chosen["body"]
     if a.alert_type:
         text = section(chosen["body"], a.alert_type, 3) or f"(alert type '{a.alert_type}' not found in {chosen['rel']}; see its Alert Catalog)"
+        shared = section(chosen["body"], "Common checks", 2)
+        if shared and text.startswith("#"):
+            text = shared + "\n\n" + text  # the checks every alert type of the domain shares come first
     elif a.section:
         text = section(chosen["body"], a.section, 2) or f"(section '{a.section}' not found in {chosen['rel']})"
     g = gaps(chosen["fields"], bindings)

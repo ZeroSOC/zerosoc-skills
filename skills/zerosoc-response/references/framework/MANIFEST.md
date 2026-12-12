@@ -1,6 +1,6 @@
 # Generated framework references
 
-Source: zerosoc-framework@1940cf8a66c47c63ef8450b91491a7bfea673bb8 (Apache-2.0).
+Source: zerosoc-framework@304fd867feb010796a93dd4a0993c88d1e5cf6fe (Apache-2.0).
 
 Do not edit these files; regenerate with `python3 tools/build_references.py`.
 
@@ -11,22 +11,20 @@ Do not edit these files; regenerate with `python3 tools/build_references.py`.
 - `references/framework/02-Taxonomy/incident_categories.md`
 - `references/framework/03-Processes/02-detection_and_analysis.md`
 - `references/framework/03-Processes/03-response.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/00-generic.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/01-phishing.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/02-bec.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/03-ransomware.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/04-dos.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/05-commodity_malware.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/06-identity_credential_attack.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/07-web_app_exploitation.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/08-infrastructure_compromise.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/09-insider_threat.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/10-supply_chain.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/11-data_breach_exfiltration.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/12-resource_hijacking.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/13-destructive_wiper.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/14-ot_ics.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/15-ai_ml_system.md`
+- `references/framework/04-Playbooks/03-Response/01-phishing.md`
+- `references/framework/04-Playbooks/03-Response/02-bec.md`
+- `references/framework/04-Playbooks/03-Response/03-ransomware.md`
+- `references/framework/04-Playbooks/03-Response/04-dos.md`
+- `references/framework/04-Playbooks/03-Response/06-identity_credential_attack.md`
+- `references/framework/04-Playbooks/03-Response/07-web_app_exploitation.md`
+- `references/framework/04-Playbooks/03-Response/08-infrastructure_compromise.md`
+- `references/framework/04-Playbooks/03-Response/09-insider_threat.md`
+- `references/framework/04-Playbooks/03-Response/10-supply_chain.md`
+- `references/framework/04-Playbooks/03-Response/11-data_breach_exfiltration.md`
+- `references/framework/04-Playbooks/03-Response/12-resource_hijacking.md`
+- `references/framework/04-Playbooks/03-Response/13-destructive_wiper.md`
+- `references/framework/04-Playbooks/03-Response/14-ot_ics.md`
+- `references/framework/04-Playbooks/03-Response/15-ai_ml_system.md`
 - `references/framework/04-Playbooks/README.md`
 - `references/framework/04-Playbooks/playbook_architecture.md`
 - `references/framework/05-Metrics/operational_metrics.md`

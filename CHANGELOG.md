@@ -1,5 +1,47 @@
 # Changelog
 
+## v0.7.0 (2026-12-12) — conforms to zerosoc-framework@304fd86
+
+Investigation and response playbooks are two sets, and every triage check is written once. Breaking for
+an implementation: the playbook paths and the selector's sections change.
+
+- **Investigation and response playbooks are selected from their own sets.** `select_playbook.py
+  --category` selects from `04-Playbooks/02-Investigation/` (the catch-all `00-generic.md` as before);
+  `--category … --response` selects from `04-Playbooks/03-Response/`, which has no catch-all: a category
+  without a response playbook exits 2, and its response is the common actions alone. The sections
+  `Investigation` and `Incident Response` are gone: an investigation playbook has Hypotheses, Validation
+  queries, Completion Criteria & Critical Failures and Hunting Pivots; a response playbook Containment,
+  Eradication, Recovery and Completion Criteria & Critical Failures.
+- **An alert type comes with the checks its domain shares.** With `--alert-type`, the selector prints the
+  triage playbook's *Common checks* before the alert type's section, in `text`.
+- **Triage asks the questions every Case shares**, then the domain's common checks, then the alert
+  type's checks (triage step 6). The playbooks no longer list Benign conditions.
+- **Investigation asks the triage questions again over the whole environment and a longer window**, may
+  detonate a file in an isolated sandbox or ask a person, and proves a Benign hypothesis by the records
+  the playbook names (investigation step 5). Its critical failures are the framework's two plus the
+  playbook's own.
+- **Response starts from the actions every category uses** (block the confirmed indicators, isolate the
+  hosts, end sessions and disable the identities, quarantine), adds the response playbook's own, keeps a
+  copy of what eradication destroys, and drops the proportionality wording the matrix no longer uses.
+- **An entity is named by its own identifiers.** A process or a file carries the account it ran as, and
+  `coverage.py` read that account as one of its names: a Benign observation about a process hash
+  covered every alert citing the user, on every host. An account now names a user only.
+- **An observation about one asset or one identity covers nothing on another of its kind**, at both
+  gates (`triage_decide.py`, `resolve.py`): a device, a cloud resource, an application, an identity
+  (user, account, mailbox, service principal). Where either side names none of a kind, or the two name
+  different kinds, coverage is read as before.
+- **A record explains only the activity it names.** A `Benign (High)` explanation is a record that names
+  this activity on this entity at this time; a record of another activity, or of none, such as a bare
+  maintenance window, explains nothing (triage step 7, investigation `rules/tag.md`).
+- **The Defender for Business binding answers the seven data sources the triage playbooks added**, all
+  unavailable, and is checked against the manifest of `microsoft-security-v0.8.0`.
+- **Framework pin to `304fd86`** (#144, #146, #147, #148); the references are regenerated.
+
+**For an implementation.** Read playbooks from `02-Investigation/` and `03-Response/`; ask the selector
+for a response playbook with `--response` and treat exit 2 as "common actions only"; stop asking for the
+`Investigation` or `Incident Response` section. A triage selection's `text` now starts with the domain's
+common checks where it has them.
+
 ## v0.6.3 (2026-12-04) — conforms to zerosoc-framework@1940cf8
 
 What a Benign observation shows is the executor's reading, and a confirmation of the alert is

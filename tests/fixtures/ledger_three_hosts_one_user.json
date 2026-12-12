@@ -1,0 +1,1499 @@
+{
+ "reach": {
+  "desc": "The activity reached the environment: plink.exe was observed running on ENEA.valtaro.local and TESEO.valtaro.local, with the ENEA chain also showing a second plink.exe started from cmd.exe. The validation query found no matching authorization for the ENEA activity, and the endpoint query found no additional child processes or remote-session indicators beyond the alert chain.",
+  "observations": [
+   {
+    "id": "O1",
+    "what": "",
+    "shows": "none of these"
+   },
+   {
+    "id": "O2",
+    "what": "plink.exe on ENEA.valtaro.local, launched from marco.it@valtaro.it's Desktop",
+    "shows": "ran"
+   },
+   {
+    "id": "O3",
+    "what": "",
+    "shows": "none of these"
+   },
+   {
+    "id": "O4",
+    "what": "",
+    "shows": "none of these"
+   },
+   {
+    "id": "O5",
+    "what": "plink.exe on TESEO.valtaro.local, launched from marco.it@valtaro.it's Desktop",
+    "shows": "ran"
+   },
+   {
+    "id": "O6",
+    "what": "",
+    "shows": "none of these"
+   },
+   {
+    "id": "O7",
+    "what": "plink.exe on ENEA.valtaro.local",
+    "shows": "landed on a device"
+   },
+   {
+    "id": "O8",
+    "what": "plink.exe on ENEA.valtaro.local, started from cmd.exe",
+    "shows": "ran"
+   },
+   {
+    "id": "O9",
+    "what": "No approved change, maintenance window, sanctioned test, or KB entry specifically authorizes plink.exe or related remote-execution activity on ENEA.valtaro.local at the alert time for marco.it@valtaro.it",
+    "shows": "covered the rest of the activity and found nothing"
+   },
+   {
+    "id": "O10",
+    "what": "The ENEA.valtaro.local process chain shows only explorer.exe -> cmd.exe -> plink.exe -> conhost.exe, with no additional suspicious children or remote-session indicators beyond the alert evidence",
+    "shows": "covered the rest of the activity and found nothing"
+   }
+  ]
+ },
+ "alerts": [
+  {
+   "id": "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml",
+   "ids": [
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ],
+   "confidence": "Medium"
+  },
+  {
+   "id": "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml",
+   "ids": [
+    "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml",
+    "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml"
+   ],
+   "confidence": "Medium"
+  },
+  {
+   "id": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+   "ids": [
+    "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml"
+   ],
+   "confidence": "Low"
+  },
+  {
+   "id": "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+   "ids": [
+    "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml"
+   ],
+   "confidence": "Medium"
+  },
+  {
+   "id": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+   "ids": [
+    "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+   ],
+   "confidence": "Medium"
+  }
+ ],
+ "case_uid": "257",
+ "entities": [
+  {
+   "name": "TESEO.valtaro.local",
+   "type": "device",
+   "alert_ids": [
+    "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml",
+    "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml"
+   ]
+  },
+  {
+   "upn": "marco.it@valtaro.it",
+   "name": "marco.it@valtaro.it",
+   "type": "user",
+   "account": "VALTARO\\marco.it",
+   "alert_ids": [
+    "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml",
+    "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+    "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml",
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ]
+  },
+  {
+   "name": "plink.exe",
+   "sha1": "3a5431e31240256243e5897fdd871614e12684c1",
+   "type": "file",
+   "sha256": "4cb4b57bc9400da0786c4fc70c138332249cdaf168fee7c2c13e5fd4ff8d71fc",
+   "alert_ids": [
+    "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml"
+   ]
+  },
+  {
+   "name": "10.1.11.3",
+   "type": "ip",
+   "alert_ids": [
+    "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml",
+    "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+    "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml",
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ]
+  },
+  {
+   "upn": "marco.it@valtaro.it",
+   "name": "powershell.exe",
+   "sha1": "6cbce4a295c163791b60fc23d285e6d84f28ee4c",
+   "type": "process",
+   "sha256": "de96a6e69944335375dc1ac238336066889d9ffc7d73628ef4fe1b1b160ab32c",
+   "account": "VALTARO\\marco.it",
+   "alert_ids": [
+    "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml"
+   ]
+  },
+  {
+   "name": "ettore.valtaro.local",
+   "type": "device",
+   "alert_ids": [
+    "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+   ]
+  },
+  {
+   "name": "92.205.250.36",
+   "type": "ip",
+   "alert_ids": [
+    "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+   ]
+  },
+  {
+   "upn": "marco.it@valtaro.it",
+   "name": "msedge.exe",
+   "sha1": "dcecd9d316766f81a57a871d623263217d88da44",
+   "type": "process",
+   "sha256": "a650903e4105d1524e5e71aa19a38879699a803e9393bb60be5a5238c5ed85bd",
+   "account": "VALTARO\\marco.it",
+   "alert_ids": [
+    "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+   ]
+  },
+  {
+   "name": "ENEA.valtaro.local",
+   "type": "device",
+   "alert_ids": [
+    "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ]
+  },
+  {
+   "name": "plink.exe",
+   "type": "file",
+   "alert_ids": [
+    "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml"
+   ]
+  },
+  {
+   "name": "$RU9T78A.exe",
+   "sha1": "3a5431e31240256243e5897fdd871614e12684c1",
+   "type": "file",
+   "sha256": "4cb4b57bc9400da0786c4fc70c138332249cdaf168fee7c2c13e5fd4ff8d71fc",
+   "alert_ids": [
+    "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml"
+   ]
+  },
+  {
+   "upn": "marco.it@valtaro.it",
+   "name": "explorer.exe",
+   "sha1": "e41153c72cbe8f31142f3834eef29da893e67d47",
+   "type": "process",
+   "sha256": "48b01d77eb4d6171aaf5000a2a0b58ef7261e9b08eeb89452217f3c8f88aafd8",
+   "account": "VALTARO\\marco.it",
+   "alert_ids": [
+    "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ]
+  },
+  {
+   "name": "dominik-reichl.de",
+   "type": "url",
+   "alert_ids": [
+    "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+   ]
+  },
+  {
+   "name": "10.6.50.33",
+   "type": "ip",
+   "alert_ids": [
+    "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+   ]
+  },
+  {
+   "name": "plink.exe",
+   "type": "file",
+   "alert_ids": [
+    "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml"
+   ]
+  },
+  {
+   "name": "$R2GEJ0P.exe",
+   "sha1": "3a5431e31240256243e5897fdd871614e12684c1",
+   "type": "file",
+   "sha256": "4cb4b57bc9400da0786c4fc70c138332249cdaf168fee7c2c13e5fd4ff8d71fc",
+   "alert_ids": [
+    "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml"
+   ]
+  },
+  {
+   "upn": "marco.it@valtaro.it",
+   "name": "explorer.exe",
+   "sha1": "214de5bc4b4a1a441505948d046b445efa471977",
+   "type": "process",
+   "sha256": "9b699aa815d78a8ddfce83fc84dca3256c852912826b501743d8bf125e0b0cee",
+   "account": "VALTARO\\marco.it",
+   "alert_ids": [
+    "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml"
+   ]
+  },
+  {
+   "upn": "marco.it@valtaro.it",
+   "name": "plink.exe",
+   "sha1": "3a5431e31240256243e5897fdd871614e12684c1",
+   "type": "process",
+   "sha256": "4cb4b57bc9400da0786c4fc70c138332249cdaf168fee7c2c13e5fd4ff8d71fc",
+   "account": "VALTARO\\marco.it",
+   "alert_ids": [
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ]
+  },
+  {
+   "upn": "marco.it@valtaro.it",
+   "name": "conhost.exe",
+   "sha1": "00667a0f0c0d5e9da697e9ff54ecddd449259354",
+   "type": "process",
+   "sha256": "046f7a1b4de67562547ed9a180a72f481fc41e803de49a96d7d7c731964d53a0",
+   "account": "VALTARO\\marco.it",
+   "alert_ids": [
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ]
+  },
+  {
+   "name": "plink.exe",
+   "sha1": "3a5431e31240256243e5897fdd871614e12684c1",
+   "type": "file",
+   "sha256": "4cb4b57bc9400da0786c4fc70c138332249cdaf168fee7c2c13e5fd4ff8d71fc",
+   "alert_ids": [
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ]
+  },
+  {
+   "upn": "marco.it@valtaro.it",
+   "name": "plink.exe",
+   "sha1": "3a5431e31240256243e5897fdd871614e12684c1",
+   "type": "process",
+   "sha256": "4cb4b57bc9400da0786c4fc70c138332249cdaf168fee7c2c13e5fd4ff8d71fc",
+   "account": "VALTARO\\marco.it",
+   "alert_ids": [
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ]
+  },
+  {
+   "upn": "marco.it@valtaro.it",
+   "name": "cmd.exe",
+   "sha1": "99ae9c73e9bee6f9c76d6f4093a9882df06832cf",
+   "type": "process",
+   "sha256": "935c1861df1f4018d698e8b65abfa02d7e9037d8f68ca3c2065b6ca165d44ad2",
+   "account": "VALTARO\\marco.it",
+   "alert_ids": [
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ]
+  }
+ ],
+ "playbook": "04-Playbooks/02-Investigation-Response/08-infrastructure_compromise.md",
+ "severity_id": 4,
+ "duplicate_of": null,
+ "observations": [
+  {
+   "at": "2026-12-11T10:25:38Z",
+   "id": "O1",
+   "desc": "\"plink.exe\" (Remote execution / lateral movement) on ENEA.valtaro.local; detected by customTi; the source reports ENEA.valtaro.local active, marco.it@valtaro.it active, 10.1.11.3 active, plink.exe active, conhost.exe active, explorer.exe active, cmd.exe active",
+   "side": "Malicious",
+   "about": [],
+   "covers": [],
+   "entity": null,
+   "attacks": [],
+   "artifact": null,
+   "condition": null,
+   "retracted": true,
+   "alert_type": null,
+   "confidence": "Medium",
+   "event_refs": [
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ],
+   "not_covering": [],
+   "retraction_reason": "The observation claims a customTi detection and active states for several entities, but the Case evidence and alert metadata show Microsoft Defender for Endpoint alerts and do not support the customTi/source wording. It also overstates coverage by folding in entities across alerts without proving they are all part of the same observed action."
+  },
+  {
+   "at": "2026-12-11T10:25:38Z",
+   "id": "O2",
+   "desc": "The alert is a fingerprinting detection from Microsoft Defender for Endpoint on ENEA.valtaro.local, asserting use of plink.exe and showing the host, user, process tree, and active remediation state; the evidence shows plink.exe launched from marco.it@valtaro.it's Desktop, then spawned conhost.exe, and later cmd.exe spawned a second plink.exe. This is a remote execution / lateral movement pattern with a tunnel utility involved.",
+   "side": "Malicious",
+   "about": [],
+   "covers": [],
+   "entity": null,
+   "attacks": [
+    "T1021",
+    "T1090.001",
+    "T1105"
+   ],
+   "artifact": null,
+   "condition": null,
+   "retracted": false,
+   "alert_type": null,
+   "confidence": "Medium",
+   "event_refs": [
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml",
+    "EVI-257-004",
+    "EVI-257-005",
+    "EVI-257-006",
+    "EVI-257-007",
+    "EVI-257-008",
+    "EVI-257-009"
+   ],
+   "not_covering": [],
+   "retraction_reason": ""
+  },
+  {
+   "at": "2026-12-11T10:25:38Z",
+   "id": "O3",
+   "desc": "The device is a WindowsServer2016 host with High exposure, and the user identity is not held in the directory table; there is no prior incident for either the device or the user in cases.store. This raises no authorization or administrator relationship that would explain the activity.",
+   "side": null,
+   "about": [],
+   "covers": [],
+   "entity": null,
+   "attacks": [],
+   "artifact": null,
+   "condition": null,
+   "retracted": false,
+   "alert_type": null,
+   "confidence": null,
+   "event_refs": [
+    "EVT-257-001",
+    "EVT-257-002",
+    "EVT-257-003",
+    "EVT-257-004"
+   ],
+   "not_covering": [],
+   "retraction_reason": ""
+  },
+  {
+   "at": "2026-12-11T10:25:38Z",
+   "id": "O4",
+   "desc": "The file plink.exe is globally prevalent, signed with a valid Simon Tatham certificate, and the malware repository determined it Clean. That supports that the binary itself is a legitimate tool, but it does not explain the alerted use of it on this host.",
+   "side": null,
+   "about": [],
+   "covers": [],
+   "entity": null,
+   "attacks": [],
+   "artifact": null,
+   "condition": null,
+   "retracted": false,
+   "alert_type": null,
+   "confidence": null,
+   "event_refs": [
+    "EVT-257-005",
+    "EVI-257-004",
+    "EVI-257-007",
+    "EVI-257-008"
+   ],
+   "not_covering": [],
+   "retraction_reason": ""
+  },
+  {
+   "at": "2026-12-11T10:57:52Z",
+   "id": "O5",
+   "desc": "Remote execution / lateral movement on TESEO.valtaro.local (alert appended after triage)",
+   "side": "Malicious",
+   "about": [],
+   "covers": [],
+   "entity": "TESEO.valtaro.local",
+   "attacks": [],
+   "artifact": null,
+   "condition": null,
+   "retracted": false,
+   "alert_type": "Remote execution / lateral movement",
+   "confidence": "Medium",
+   "event_refs": [
+    "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml"
+   ],
+   "not_covering": [],
+   "retraction_reason": ""
+  },
+  {
+   "at": "2026-12-11T10:57:52Z",
+   "id": "O6",
+   "desc": "Suspicious script / interpreter execution on ettore.valtaro.local (alert appended after triage)",
+   "side": "Malicious",
+   "about": [],
+   "covers": [],
+   "entity": "ettore.valtaro.local",
+   "attacks": [],
+   "artifact": null,
+   "condition": null,
+   "retracted": false,
+   "alert_type": "Suspicious script / interpreter execution",
+   "confidence": "Low",
+   "event_refs": [
+    "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml"
+   ],
+   "not_covering": [],
+   "retraction_reason": ""
+  },
+  {
+   "at": "2026-12-11T10:57:52Z",
+   "id": "O7",
+   "desc": "Remote execution / lateral movement on ENEA.valtaro.local (alert appended after triage)",
+   "side": "Malicious",
+   "about": [],
+   "covers": [],
+   "entity": "ENEA.valtaro.local",
+   "attacks": [],
+   "artifact": null,
+   "condition": null,
+   "retracted": false,
+   "alert_type": "Remote execution / lateral movement",
+   "confidence": "Medium",
+   "event_refs": [
+    "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml"
+   ],
+   "not_covering": [],
+   "retraction_reason": ""
+  },
+  {
+   "at": "2026-12-11T10:57:52Z",
+   "id": "O8",
+   "desc": "C2 beaconing / known-bad destination on ettore.valtaro.local (alert appended after triage)",
+   "side": "Malicious",
+   "about": [],
+   "covers": [],
+   "entity": "ettore.valtaro.local",
+   "attacks": [],
+   "artifact": null,
+   "condition": null,
+   "retracted": false,
+   "alert_type": "C2 beaconing / known-bad destination",
+   "confidence": "Medium",
+   "event_refs": [
+    "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+   ],
+   "not_covering": [],
+   "retraction_reason": ""
+  },
+  {
+   "at": "2026-12-11T10:57:52Z",
+   "id": "O9",
+   "desc": "The SOC knowledge base has only a maintenance page mentioning ENEA.valtaro.local, but it covers 2026-10-28 and not the alert window on 2026-12-11; there is no matching approval, exception, or sanctioned change for plink.exe on ENEA.valtaro.local at the time of the alert.",
+   "side": "Malicious",
+   "about": [
+    "ENEA.valtaro.local",
+    "marco.it@valtaro.it",
+    "4cb4b57bc9400da0786c4fc70c138332249cdaf168fee7c2c13e5fd4ff8d71fc"
+   ],
+   "covers": [],
+   "entity": null,
+   "attacks": [],
+   "artifact": "KB-maintenance-activity-log@v17",
+   "condition": null,
+   "retracted": false,
+   "alert_type": null,
+   "confidence": "Medium",
+   "event_refs": [
+    "EVT-257-Q018"
+   ],
+   "not_covering": [],
+   "retraction_reason": ""
+  },
+  {
+   "at": "2026-12-11T10:57:52Z",
+   "id": "O10",
+   "desc": "The endpoint process evidence on ENEA.valtaro.local shows the alert chain only: explorer.exe spawned cmd.exe, which spawned plink.exe, with conhost.exe as a child of plink.exe; no additional suspicious child processes or remote-session indicators beyond the alert evidence are shown.",
+   "side": "Benign",
+   "about": [
+    "ENEA.valtaro.local",
+    "4cb4b57bc9400da0786c4fc70c138332249cdaf168fee7c2c13e5fd4ff8d71fc",
+    "935c1861df1f4018d698e8b65abfa02d7e9037d8f68ca3c2065b6ca165d44ad2",
+    "046f7a1b4de67562547ed9a180a72f481fc41e803de49a96d7d7c731964d53a0"
+   ],
+   "covers": [],
+   "entity": null,
+   "attacks": [],
+   "artifact": "ENEA.valtaro.local|5748|2026-12-11T10:21:23.773199Z",
+   "condition": "false_positive",
+   "retracted": false,
+   "alert_type": null,
+   "confidence": "Medium",
+   "event_refs": [
+    "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+    "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+   ],
+   "not_covering": [
+    {
+     "reason": "The Benign explanation only establishes that plink.exe is a legitimate signed tool and that no extra lineage beyond the alert chain is shown; it does not account for the observed use of plink.exe to create the remote execution / lateral movement pattern itself.",
+     "observation": "O2"
+    },
+    {
+     "reason": "The maintenance log mentions ENEA.valtaro.local, but it is for 2026-10-28 and does not cover the 2026-12-11 alert window or the specific plink.exe activity.",
+     "observation": "O5"
+    },
+    {
+     "reason": "The later ENEA.valtaro.local plink.exe alert is a separate observation on the same artifact family and is not explained by any authorization or maintenance record in the evidence.",
+     "observation": "O7"
+    }
+   ],
+   "retraction_reason": ""
+  }
+ ],
+ "source_profile": {
+  "source": "defender-xdr",
+  "profile_version": "2026-11-13"
+ },
+ "visibility_gaps": [
+  {
+   "data_source": "Network-device AAA / admin logs",
+   "check_prevented": "whether the plink.exe session on ENEA.valtaro.local came from an approved administrator through the management tier"
+  },
+  {
+   "data_source": "Configuration-management / backup diffs",
+   "check_prevented": "whether a trusted baseline shows an unauthorized configuration change on ENEA.valtaro.local in the alert window"
+  },
+  {
+   "data_source": "VPN logs",
+   "check_prevented": "whether the user or session that launched plink.exe came from an approved VPN source or unmanaged workstation"
+  },
+  {
+   "data_source": "Netflow to/from the device",
+   "check_prevented": "whether ENEA.valtaro.local initiated any outbound tunnel, remote session, or command-and-control-like connection during the alert window"
+  },
+  {
+   "data_source": "Hypervisor management-plane audit logs",
+   "check_prevented": "whether a hypervisor or core infrastructure system had trust-harvesting or management-plane activity outside sanctioned administration"
+  },
+  {
+   "data_source": "Backup-system logs",
+   "check_prevented": "whether backup catalog reads, job changes, or retention changes were scheduled and authorized"
+  },
+  {
+   "data_source": "Server EDR",
+   "check_prevented": "whether endpoint telemetry shows additional child processes, remote-session parameters, or execution beyond the alert chain on ENEA.valtaro.local"
+  },
+  {
+   "data_source": "Vendor advisories / threat intelligence",
+   "check_prevented": "whether the host's exposure or active exploitation status materially raises priority for integrity verification"
+  },
+  {
+   "data_source": "EDR / endpoint process telemetry",
+   "check_prevented": "the parent processes of the chain (3 not cited by any alert): the deployment has no process telemetry to look them up in, so the chain stops at the first of them"
+  }
+ ],
+ "budget_exhausted": false,
+ "playbook_version": "2026-12-02",
+ "recorded_verdict": "True Positive",
+ "incident_category": "IC-08",
+ "detection_metadata": {
+  "alerts": [
+   {
+    "id": "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml",
+    "absent": [
+     "techniques",
+     "threat name"
+    ],
+    "threat": null,
+    "detection": {
+     "source": "customTi",
+     "detector_id": "360fdb3b-18a9-471b-9ad0-ad80a4cbcb00",
+     "analytic_type": "Fingerprinting",
+     "analytic_type_id": 5
+    },
+    "techniques": [],
+    "description": "plink executable used by ransomware gang",
+    "recommended_actions": [
+     {
+      "id": "RA1",
+      "action": "evaluate staging and execution timeline",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     }
+    ],
+    "candidate_incident_categories": [],
+    "techniques_not_in_the_catalog": []
+   },
+   {
+    "id": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "absent": [
+     "techniques",
+     "threat name"
+    ],
+    "threat": null,
+    "detection": {
+     "source": "customTi",
+     "detector_id": "360fdb3b-18a9-471b-9ad0-ad80a4cbcb01",
+     "analytic_type": "Fingerprinting",
+     "analytic_type_id": 5
+    },
+    "techniques": [],
+    "description": "unsanctioned tools",
+    "recommended_actions": [
+     {
+      "id": "RA1",
+      "action": "A. Validate the alert and scope the suspected breach.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA2",
+      "action": "1. Find related machines, network addresses, and files in the incident graph.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA3",
+      "action": "2. Check for other suspicious activities in the machine timeline.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA4",
+      "action": "3. Locate unfamiliar processes in the process tree. Check files for prevalence, their locations, and digital signatures.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA5",
+      "action": "4. Submit relevant files for deep analysis and review file behaviors.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA6",
+      "action": "5. Identify unusual system activity with system owners.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA7",
+      "action": "B. If you have validated the alert, contain and mitigate the breach.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA8",
+      "action": "1. Record relevant artifacts, including those you need in mitigation rules.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA9",
+      "action": "2. Stop suspicious processes. Block prevalent malware files across the network.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA10",
+      "action": "3. Isolate affected machines.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA11",
+      "action": "4. Identify potentially compromised accounts. If necessary, reset passwords and decommission accounts.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA12",
+      "action": "5. Block relevant emails, websites, and IP addresses. Remove attack emails from mailboxes.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA13",
+      "action": "6. Update antimalware signatures and run full scans.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA14",
+      "action": "7. Deploy the latest security updates for Windows, web browsers, and other applications.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA15",
+      "action": "C. Contact your incident response team, or contact Microsoft support for forensic analysis and remediation services.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA16",
+      "action": "Disclaimer: These guidelines are for reference only. They do not guarantee successful threat removal.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     }
+    ],
+    "candidate_incident_categories": [],
+    "techniques_not_in_the_catalog": []
+   },
+   {
+    "id": "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+    "absent": [
+     "techniques",
+     "threat name"
+    ],
+    "threat": null,
+    "detection": {
+     "source": "customTi",
+     "detector_id": "360fdb3b-18a9-471b-9ad0-ad80a4cbcb00",
+     "analytic_type": "Fingerprinting",
+     "analytic_type_id": 5
+    },
+    "techniques": [],
+    "description": "plink executable used by ransomware gang",
+    "recommended_actions": [
+     {
+      "id": "RA1",
+      "action": "evaluate staging and execution timeline",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     }
+    ],
+    "candidate_incident_categories": [],
+    "techniques_not_in_the_catalog": []
+   },
+   {
+    "id": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "absent": [
+     "techniques",
+     "threat name"
+    ],
+    "threat": null,
+    "detection": {
+     "source": "customTi",
+     "detector_id": "360fdb3b-18a9-471b-9ad0-ad80a4cbcb02",
+     "analytic_type": "Fingerprinting",
+     "analytic_type_id": 5
+    },
+    "techniques": [],
+    "description": "Spyware C2 based on OSINT feeds",
+    "recommended_actions": [
+     {
+      "id": "RA1",
+      "action": "A. Validate the alert and scope the suspected breach.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA2",
+      "action": "1. Find related machines, network addresses, and files in the incident graph.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA3",
+      "action": "2. Check for other suspicious activities in the machine timeline.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA4",
+      "action": "3. Locate unfamiliar processes in the process tree. Check files for prevalence, their locations, and digital signatures.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA5",
+      "action": "4. Submit relevant files for deep analysis and review file behaviors.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA6",
+      "action": "5. Identify unusual system activity with system owners.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA7",
+      "action": "B. If you have validated the alert, contain and mitigate the breach.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA8",
+      "action": "1. Record relevant artifacts, including those you need in mitigation rules.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA9",
+      "action": "2. Stop suspicious processes. Block prevalent malware files across the network.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA10",
+      "action": "3. Isolate affected machines.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA11",
+      "action": "4. Identify potentially compromised accounts. If necessary, reset passwords and decommission accounts.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA12",
+      "action": "5. Block relevant emails, websites, and IP addresses. Remove attack emails from mailboxes.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA13",
+      "action": "6. Update antimalware signatures and run full scans.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA14",
+      "action": "7. Deploy the latest security updates for Windows, web browsers, and other applications.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA15",
+      "action": "C. Contact your incident response team, or contact Microsoft support for forensic analysis and remediation services.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     },
+     {
+      "id": "RA16",
+      "action": "Disclaimer: These guidelines are for reference only. They do not guarantee successful threat removal.",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     }
+    ],
+    "candidate_incident_categories": [],
+    "techniques_not_in_the_catalog": []
+   },
+   {
+    "id": "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml",
+    "absent": [
+     "techniques",
+     "threat name"
+    ],
+    "threat": null,
+    "detection": {
+     "source": "customTi",
+     "detector_id": "360fdb3b-18a9-471b-9ad0-ad80a4cbcb00",
+     "analytic_type": "Fingerprinting",
+     "analytic_type_id": 5
+    },
+    "techniques": [],
+    "description": "plink executable used by ransomware gang",
+    "recommended_actions": [
+     {
+      "id": "RA1",
+      "action": "evaluate staging and execution timeline",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     }
+    ],
+    "candidate_incident_categories": [],
+    "techniques_not_in_the_catalog": []
+   },
+   {
+    "id": "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml",
+    "absent": [
+     "techniques",
+     "threat name"
+    ],
+    "threat": null,
+    "detection": {
+     "source": "customTi",
+     "detector_id": "360fdb3b-18a9-471b-9ad0-ad80a4cbcb00",
+     "analytic_type": "Fingerprinting",
+     "analytic_type_id": 5
+    },
+    "techniques": [],
+    "description": "plink executable used by ransomware gang",
+    "recommended_actions": [
+     {
+      "id": "RA1",
+      "action": "evaluate staging and execution timeline",
+      "reason": null,
+      "disposition": null,
+      "observation": null
+     }
+    ],
+    "candidate_incident_categories": [],
+    "techniques_not_in_the_catalog": []
+   }
+  ],
+  "techniques": [],
+  "remediation": [
+   {
+    "type": "device",
+    "state": "active",
+    "device": "TESEO.valtaro.local",
+    "entity": "TESEO.valtaro.local",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml",
+     "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "user",
+    "state": "active",
+    "device": "TESEO.valtaro.local",
+    "entity": "marco.it@valtaro.it",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml",
+     "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+     "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+     "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+     "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml",
+     "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "file",
+    "state": "active",
+    "device": "TESEO.valtaro.local",
+    "entity": "plink.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "ip",
+    "state": "active",
+    "device": "TESEO.valtaro.local",
+    "entity": "10.1.11.3",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml",
+     "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+     "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml",
+     "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "process",
+    "state": "active",
+    "device": "TESEO.valtaro.local",
+    "entity": "powershell.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "device",
+    "state": "active",
+    "device": "ettore.valtaro.local",
+    "entity": "ettore.valtaro.local",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+     "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "ip",
+    "state": "active",
+    "device": "ettore.valtaro.local",
+    "entity": "92.205.250.36",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+     "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "process",
+    "state": "active",
+    "device": "ettore.valtaro.local",
+    "entity": "msedge.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+     "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "device",
+    "state": "active",
+    "device": "ENEA.valtaro.local",
+    "entity": "ENEA.valtaro.local",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+     "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "file",
+    "state": "active",
+    "device": "ENEA.valtaro.local",
+    "entity": "plink.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "file",
+    "state": "active",
+    "device": "ENEA.valtaro.local",
+    "entity": "$RU9T78A.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "process",
+    "state": "active",
+    "device": "ENEA.valtaro.local",
+    "entity": "explorer.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+     "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "url",
+    "state": "none",
+    "device": "ettore.valtaro.local",
+    "entity": "dominik-reichl.de",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "ip",
+    "state": "active",
+    "device": "ettore.valtaro.local",
+    "entity": "10.6.50.33",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da538a7022-1df8-497b-b629-d761fe3b3695_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "file",
+    "state": "active",
+    "device": "TESEO.valtaro.local",
+    "entity": "plink.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "file",
+    "state": "active",
+    "device": "TESEO.valtaro.local",
+    "entity": "$R2GEJ0P.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "process",
+    "state": "active",
+    "device": "TESEO.valtaro.local",
+    "entity": "explorer.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "process",
+    "state": "active",
+    "device": "ENEA.valtaro.local",
+    "entity": "plink.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "process",
+    "state": "active",
+    "device": "ENEA.valtaro.local",
+    "entity": "conhost.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "file",
+    "state": "active",
+    "device": "ENEA.valtaro.local",
+    "entity": "plink.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "process",
+    "state": "active",
+    "device": "ENEA.valtaro.local",
+    "entity": "plink.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+    ],
+    "neutralized": false
+   },
+   {
+    "type": "process",
+    "state": "active",
+    "device": "ENEA.valtaro.local",
+    "entity": "cmd.exe",
+    "status": "Unknown",
+    "details": null,
+    "activity": null,
+    "declared": true,
+    "alert_ids": [
+     "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml"
+    ],
+    "neutralized": false
+   }
+  ],
+  "visibility_gaps": [],
+  "recommended_actions": [
+   {
+    "id": "RA1",
+    "alert": "da19ec940f-8060-4c00-9950-f59a9f1c8007_aml",
+    "action": "evaluate staging and execution timeline"
+   },
+   {
+    "id": "RA1",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "A. Validate the alert and scope the suspected breach."
+   },
+   {
+    "id": "RA2",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "1. Find related machines, network addresses, and files in the incident graph."
+   },
+   {
+    "id": "RA3",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "2. Check for other suspicious activities in the machine timeline."
+   },
+   {
+    "id": "RA4",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "3. Locate unfamiliar processes in the process tree. Check files for prevalence, their locations, and digital signatures."
+   },
+   {
+    "id": "RA5",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "4. Submit relevant files for deep analysis and review file behaviors."
+   },
+   {
+    "id": "RA6",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "5. Identify unusual system activity with system owners."
+   },
+   {
+    "id": "RA7",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "B. If you have validated the alert, contain and mitigate the breach."
+   },
+   {
+    "id": "RA8",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "1. Record relevant artifacts, including those you need in mitigation rules."
+   },
+   {
+    "id": "RA9",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "2. Stop suspicious processes. Block prevalent malware files across the network."
+   },
+   {
+    "id": "RA10",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "3. Isolate affected machines."
+   },
+   {
+    "id": "RA11",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "4. Identify potentially compromised accounts. If necessary, reset passwords and decommission accounts."
+   },
+   {
+    "id": "RA12",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "5. Block relevant emails, websites, and IP addresses. Remove attack emails from mailboxes."
+   },
+   {
+    "id": "RA13",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "6. Update antimalware signatures and run full scans."
+   },
+   {
+    "id": "RA14",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "7. Deploy the latest security updates for Windows, web browsers, and other applications."
+   },
+   {
+    "id": "RA15",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "C. Contact your incident response team, or contact Microsoft support for forensic analysis and remediation services."
+   },
+   {
+    "id": "RA16",
+    "alert": "da25b8ec1f-bef8-449f-8b7a-4956dd6e27fe_aml",
+    "action": "Disclaimer: These guidelines are for reference only. They do not guarantee successful threat removal."
+   },
+   {
+    "id": "RA1",
+    "alert": "da30ce0534-4f14-45b1-8715-c4b12f877a2a_aml",
+    "action": "evaluate staging and execution timeline"
+   },
+   {
+    "id": "RA1",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "A. Validate the alert and scope the suspected breach."
+   },
+   {
+    "id": "RA2",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "1. Find related machines, network addresses, and files in the incident graph."
+   },
+   {
+    "id": "RA3",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "2. Check for other suspicious activities in the machine timeline."
+   },
+   {
+    "id": "RA4",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "3. Locate unfamiliar processes in the process tree. Check files for prevalence, their locations, and digital signatures."
+   },
+   {
+    "id": "RA5",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "4. Submit relevant files for deep analysis and review file behaviors."
+   },
+   {
+    "id": "RA6",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "5. Identify unusual system activity with system owners."
+   },
+   {
+    "id": "RA7",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "B. If you have validated the alert, contain and mitigate the breach."
+   },
+   {
+    "id": "RA8",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "1. Record relevant artifacts, including those you need in mitigation rules."
+   },
+   {
+    "id": "RA9",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "2. Stop suspicious processes. Block prevalent malware files across the network."
+   },
+   {
+    "id": "RA10",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "3. Isolate affected machines."
+   },
+   {
+    "id": "RA11",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "4. Identify potentially compromised accounts. If necessary, reset passwords and decommission accounts."
+   },
+   {
+    "id": "RA12",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "5. Block relevant emails, websites, and IP addresses. Remove attack emails from mailboxes."
+   },
+   {
+    "id": "RA13",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "6. Update antimalware signatures and run full scans."
+   },
+   {
+    "id": "RA14",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "7. Deploy the latest security updates for Windows, web browsers, and other applications."
+   },
+   {
+    "id": "RA15",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "C. Contact your incident response team, or contact Microsoft support for forensic analysis and remediation services."
+   },
+   {
+    "id": "RA16",
+    "alert": "da538a7022-1df8-497b-b629-d761fe3b3695_aml",
+    "action": "Disclaimer: These guidelines are for reference only. They do not guarantee successful threat removal."
+   },
+   {
+    "id": "RA1",
+    "alert": "da80c3a8f9-853a-4311-a87d-ebc3d6942f68_aml",
+    "action": "evaluate staging and execution timeline"
+   },
+   {
+    "id": "RA1",
+    "alert": "da9249165f-a32f-41e5-8eeb-9ca084d0e5ae_aml",
+    "action": "evaluate staging and execution timeline"
+   }
+  ],
+  "neutralized_entities": [],
+  "candidate_incident_categories": []
+ },
+ "evidence_inventory": {
+  "complete": true,
+  "extracted": 22,
+  "rows_read": 22,
+  "source_count": 22,
+  "source_count_basis": "reproduction"
+ },
+ "no_information_refs": [
+  "EVT-257-002",
+  "EVT-257-003",
+  "EVT-257-004",
+  "EVT-257-Q019",
+  "EVT-257-Q018"
+ ],
+ "scoped_negative_refs": []
+}

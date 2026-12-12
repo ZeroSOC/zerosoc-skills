@@ -75,7 +75,7 @@ def concrete(source):
 
 
 def playbooks(selector):
-    """Every playbook the skills carry: triage mirrors 01-Triage, investigation mirrors 02-Investigation-Response."""
+    """Every playbook the skills carry: triage mirrors 01-Triage, investigation mirrors 02-Investigation, response 03-Response."""
     out, seen = [], set()
     for skill in ("zerosoc-triage", "zerosoc-investigation", "zerosoc-response"):
         base = os.path.join(ROOT, "skills", skill, "references", "framework")

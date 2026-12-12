@@ -2,10 +2,10 @@
 title: Definitions
 type: concept
 status: development
-last_updated: 2026-12-02
+last_updated: 2026-12-12
 license: Apache-2.0
 ---
-<!-- generated from zerosoc-framework@1940cf8a66c4 : 01-Foundation/definitions.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@304fd867feb0 : 01-Foundation/definitions.md — do not edit; regenerate with tools/build_references.py -->
 
 # Standard SecOps Definitions
 
@@ -77,7 +77,7 @@ A tagged observation about a Case: something the executor asserts, carrying a **
     *   an **Alert** — a [Detection Finding [2004]](https://schema.ocsf.io/1.9.0/classes/detection_finding)
     *   an observed **remediation** — a [Remediation Activity [7001]](https://schema.ocsf.io/1.9.0/classes/remediation_activity)
     *   a check or validation query result — any event class in the System Activity, Application Activity or Network Activity categories
-    *   a **statement** — what a system of record or a person states rather than what telemetry shows: a Knowledge Base object, a change ticket, a deployment record, an inventory designation, a written authorization, a confirmed answer — cited by its identifier and version and by the system or the person that holds it. A Benign condition rests on one ([Detection & Analysis §1.5](../03-Processes/02-detection_and_analysis.md#15-triage-decision))
+    *   a **statement** — what a system of record or a person states rather than what telemetry shows: a Knowledge Base object, a change ticket, a deployment record, a written authorization, a confirmed answer — cited by its identifier and version and by the system or the person that holds it. A Benign verdict rests on one ([Detection & Analysis §1.5](../03-Processes/02-detection_and_analysis.md#15-triage-decision))
 
     `types` names which of the three an entry is — `alert`, `event` or `action`; an Observation that rests on a statement is the result of the check that consulted it and is typed `event` — and the side and the confidence are framework attributes on the object ([Case Schema §3](../02-Taxonomy/case_schema.md)). Absence of a side is how context is expressed.
 
@@ -161,8 +161,8 @@ Benign activity that correctly did *not* trigger any alarms. (The normal, silent
 ## 4. Playbook & Response Terminology
 
 ### Playbook
-A standardized, structured procedure detailing the analytical, investigative, and response actions for a specific domain or incident category. Playbooks define required telemetry inputs, hypothesis validation queries, containment/eradication procedures, completion criteria, and governance boundaries.
-*   **Context:** ZeroSOC Framework adopts a modular two-layer playbook architecture: **Domain Triage Playbooks** (for front-line alert validation and prioritization) and **Incident Category (IC) Investigation & Response Playbooks** (for concurrent Malicious/Benign hypothesis testing and response).
+A standardized, structured procedure detailing the analytical, investigative, and response actions for a specific domain or incident category. Playbooks define required telemetry inputs, hypothesis validation queries, containment/eradication procedures, and completion criteria.
+*   **Context:** ZeroSOC Framework has three kinds of playbook: **Domain Triage Playbooks** (for front-line alert validation and prioritization), **Investigation Playbooks** by Incident Category (for concurrent Malicious/Benign hypothesis testing) and **Response Playbooks** by Incident Category (for the containment, eradication and recovery actions of that category).
 *   **Terminology Note:** In the broader industry or depending on the specific SOAR vendor, these are often referred to as "Runbooks." To avoid ambiguity, the ZeroSOC Framework exclusively uses the term *Playbook* and intentionally omits the use of the term *Runbook*.
 
 ### Triage
@@ -255,7 +255,7 @@ Confidence is the likelihood that the Malicious hypothesis is true. OCSF names t
 |---|---|---|---|---|
 | **1 Low** | 1 | Consistent with its side, explainable otherwise. Three independent Low Observations prove a side. | The verdict rests on Low Observations only. A True Positive at Low is declared; a Benign close at Low carries a monitoring watch and is sampled by QA. | An unsigned process; a sign-in at an unusual hour; a domain registered last week. |
 | **2 Medium** | 2 | Corroborates its side; not conclusive alone. Medium plus Low, or two Medium, prove a side. | The verdict rests on a Medium Observation at best. Sufficient for a verdict. | A scheduled task created shortly before the activity; a consent seen for six colleagues the same morning. |
-| **3 High** | 3 | Sufficient on its own to prove its side. On the Benign side, an Observation that **explains** the alert. | A High Observation carries the verdict. | Multi-engine hash consensus on a known family; a threat-feed C2 destination; an approved exception or authorized test window in the SOC Knowledge Base. |
+| **3 High** | 3 | Sufficient on its own to prove its side. On the Benign side, an Observation that **explains** the alert. | A High Observation carries the verdict. | Multi-engine hash consensus on a known family; a threat-feed C2 destination; an approved exception or authorized test the SOC Knowledge Base records. |
 
 A detection tool's own confidence, or its severity when it gives none, is the confidence of the alert as an Observation. What a confidence level allows without approval is stated in one place, [Incident Response §2.1](../03-Processes/03-response.md#21-risk-based-autonomy-matrix-for-containment).
 

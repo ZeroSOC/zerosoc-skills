@@ -385,6 +385,139 @@ def _investigated(*observations, entities=None):
     return ledger
 
 
+def _two_hosts(benign, malicious=()):
+    """One user on two hosts: a process on host-1 ran as the user, and host-2 raised an alert of its own
+    whose evidence cites the user and the same file."""
+    return {"alerts": [{"id": "A1", "type": "Malware / loader execution", "entity": "host-1", "confidence": "Medium"},
+                       {"id": "A2", "type": "Malware / loader execution", "entity": "host-2", "confidence": "Low"}],
+            "observations": [{"id": "O1", "side": "Malicious", "confidence": "Medium", "event_refs": ["A1"]},
+                             {"id": "O2", "side": "Malicious", "confidence": "Low", "event_refs": ["A2"]},
+                             *malicious, dict(benign, side="Benign", event_refs=["Q1"])],
+            "entities": [{"type": "device", "name": "host-1", "alert_ids": ["A1"]},
+                         {"type": "device", "name": "host-2", "alert_ids": ["A2"]},
+                         {"type": "user", "name": "ann", "upn": "ann@example.org", "alert_ids": ["A1", "A2"]},
+                         {"type": "process", "name": "cmd.exe", "sha256": "c" * 64, "upn": "ann@example.org",
+                          "account": "EXAMPLE\\ann", "alert_ids": ["A1"]},
+                         {"type": "file", "name": "tool.exe", "sha256": "f" * 64, "alert_ids": ["A1", "A2"]}]}
+
+
+def _two_of(kind_a, kind_b, benign, shared=None):
+    """Two alerts, each citing one entity of its own and one address they share."""
+    a, b = kind_a, kind_b
+    return {"alerts": [{"id": "A1", "type": "Credential access", "entity": a["name"], "confidence": "Medium"},
+                       {"id": "A2", "type": "Credential access", "entity": b["name"], "confidence": "Medium"}],
+            "observations": [{"id": "O1", "side": "Malicious", "confidence": "Medium", "event_refs": ["A1"]},
+                             {"id": "O2", "side": "Malicious", "confidence": "Medium", "event_refs": ["A2"]},
+                             dict(benign, side="Benign", event_refs=["Q1"])],
+            "entities": [dict(a, alert_ids=["A1"]), dict(b, alert_ids=["A2"]),
+                         {"type": "ip", "name": shared or "203.0.113.7", "alert_ids": ["A1", "A2"]}]}
+
+
+class CoverageStaysOnItsActivity(unittest.TestCase):
+    """An entity is named by its own identifiers, and an observation about one asset or one identity covers
+    nothing on another of its kind (Case 257: a reading of one server's process chain covered an alert on a
+    third machine)."""
+
+    def test_a_process_is_not_named_by_the_account_it_ran_as(self):
+        r = triage.decide(_two_hosts({"id": "B1", "confidence": "High", "about": ["c" * 64]}))
+        self.assertEqual({c["alert"]: c["covered"] for c in r["coverage"]}, {"A1": True, "A2": False})
+        r = inv.resolve(_two_hosts({"id": "O3", "confidence": "High", "about": ["c" * 64]}))
+        self.assertEqual({c["observation"]: c["covering"] for c in r["coverage"]}, {"O1": ["O3"], "O2": []})
+
+    def test_a_user_is_still_named_by_its_account(self):
+        r = triage.decide(_two_hosts({"id": "B1", "confidence": "High", "about": ["ann@example.org"]}))
+        self.assertTrue(all(c["covered"] for c in r["coverage"]))
+
+    def test_a_reading_of_one_device_covers_no_alert_on_another(self):
+        about = ["host-1", "f" * 64]
+        r = triage.decide(_two_hosts({"id": "B1", "confidence": "High", "about": about, "covers": ["A2"]}))
+        self.assertEqual({c["alert"]: c["covered"] for c in r["coverage"]}, {"A1": True, "A2": False})
+        r = inv.resolve(_two_hosts({"id": "O3", "confidence": "High", "about": about}))
+        self.assertEqual({c["observation"]: c["covering"] for c in r["coverage"]}, {"O1": ["O3"], "O2": []})
+
+    def test_a_file_named_on_no_device_covers_it_wherever_it_is(self):
+        r = triage.decide(_two_hosts({"id": "B1", "confidence": "High", "about": ["tool.exe"]}))
+        self.assertTrue(all(c["covered"] for c in r["coverage"]))
+
+    def test_an_observation_naming_another_device_is_not_covered(self):
+        stray = {"id": "O4", "side": "Malicious", "confidence": "Medium", "about": ["host-2", "f" * 64],
+                 "event_refs": ["Q2"]}
+        r = inv.resolve(_two_hosts({"id": "O3", "confidence": "High", "about": ["host-1", "f" * 64]}, [stray]))
+        self.assertEqual({c["observation"]: c["covering"] for c in r["coverage"]}["O4"], [])
+
+    def test_an_observation_about_one_user_covers_no_alert_about_another(self):
+        ledger = _two_of({"type": "user", "name": "ann@example.org", "upn": "ann@example.org"},
+                         {"type": "user", "name": "bob@example.org", "upn": "bob@example.org"},
+                         {"id": "O3", "confidence": "High", "about": ["ann@example.org", "203.0.113.7"]})
+        self.assertEqual({c["observation"]: c["covering"] for c in inv.resolve(ledger)["coverage"]},
+                         {"O1": ["O3"], "O2": []})
+        ledger["observations"][2]["id"] = "B1"
+        self.assertEqual({c["alert"]: c["covered"] for c in triage.decide(ledger)["coverage"]},
+                         {"A1": True, "A2": False})
+
+    def test_a_user_and_their_mailbox_are_one_identity(self):
+        ledger = _two_of({"type": "user", "name": "ann@example.org", "upn": "ann@example.org"},
+                         {"type": "mailbox", "name": "ann@example.org", "upn": "ann@example.org",
+                          "account": "EXAMPLE\\ann"},
+                         {"id": "O3", "confidence": "High", "about": ["ann@example.org"]})
+        self.assertEqual({c["observation"]: c["covering"] for c in inv.resolve(ledger)["coverage"]},
+                         {"O1": ["O3"], "O2": ["O3"]})
+
+    def test_an_observation_about_one_cloud_resource_covers_no_alert_on_another(self):
+        ledger = _two_of({"type": "azureresource", "name": "/subscriptions/s/resourcegroups/g/vm-1"},
+                         {"type": "azureresource", "name": "/subscriptions/s/resourcegroups/g/vm-2"},
+                         {"id": "O3", "confidence": "High", "about": ["/subscriptions/s/resourcegroups/g/vm-1",
+                                                                       "203.0.113.7"]})
+        self.assertEqual({c["observation"]: c["covering"] for c in inv.resolve(ledger)["coverage"]},
+                         {"O1": ["O3"], "O2": []})
+
+    def test_assets_of_different_kinds_do_not_part_an_observation_from_an_alert(self):
+        # a host and a cloud resource may be one machine: the kinds are compared each with its own
+        ledger = _two_of({"type": "device", "name": "host-1"},
+                         {"type": "azureresource", "name": "/subscriptions/s/resourcegroups/g/host-1"},
+                         {"id": "O3", "confidence": "High", "about": ["host-1", "203.0.113.7"]})
+        self.assertEqual({c["observation"]: c["covering"] for c in inv.resolve(ledger)["coverage"]},
+                         {"O1": ["O3"], "O2": ["O3"]})
+
+    def test_three_hosts_one_user(self):
+        """Case 257's last investigation ledger: the reading of ENEA's process chain (O10) covered the alert on
+        ettore (O6) through the account every process ran as, and reached the C2 alert there (O8)."""
+        with open(os.path.join(FIXTURES, "ledger_three_hosts_one_user.json"), encoding="utf-8") as f:
+            r = inv.resolve(json.load(f))
+        covering = {c["observation"]: c["covering"] for c in r["coverage"]}
+        self.assertEqual((covering["O6"], covering["O8"]), ([], []))
+def _two_devices(*benign):
+    """One account's alerts on two servers: a maintenance record about one server must not explain the other."""
+    return {"alerts": [{"id": "A1", "type": "Remote execution / lateral movement", "entity": "srv-1", "confidence": "Medium"},
+                       {"id": "A2", "type": "Remote execution / lateral movement", "entity": "srv-2", "confidence": "Medium"}],
+            "entities": [{"type": "device", "name": "srv-1", "alert_ids": ["A1"]},
+                         {"type": "device", "name": "srv-2", "alert_ids": ["A2"]},
+                         {"type": "user", "name": "admin@corp", "alert_ids": ["A1", "A2"]},
+                         {"type": "file", "name": "plink.exe", "device": "srv-1", "alert_ids": ["A1"]}],
+            "observations": [dict(b, side="Benign", event_refs=b.get("event_refs", ["KB-1"])) for b in benign]}
+
+
+class CoverageStaysOnItsDevice(unittest.TestCase):
+    """An observation about one device covers nothing on another, at both gates."""
+
+    def test_a_window_on_one_server_explains_nothing_on_the_other(self):
+        r = triage.decide(_two_devices({"id": "B1", "confidence": "High", "about": ["srv-1", "admin@corp"],
+                                        "covers": ["A2"]}))
+        self.assertEqual({c["alert"]: c["covered"] for c in r["coverage"]}, {"A1": True, "A2": False})
+        self.assertEqual(r["decision"], "Promote")
+
+    def test_an_observation_about_no_device_still_covers_both(self):
+        r = triage.decide(_two_devices({"id": "B1", "confidence": "High", "about": ["admin@corp"]}))
+        self.assertEqual(r["decision"], "Close")
+
+    def test_at_investigation_too(self):
+        ledger = _two_devices({"id": "O3", "confidence": "High", "about": ["srv-1"], "covers": ["O2"]})
+        ledger["observations"][:0] = [{"id": "O1", "side": "Malicious", "confidence": "Medium", "event_refs": ["A1"]},
+                                      {"id": "O2", "side": "Malicious", "confidence": "Medium", "event_refs": ["A2"]}]
+        r = inv.resolve(ledger)
+        self.assertEqual({c["observation"]: c["covered"] for c in r["coverage"]}, {"O1": True, "O2": False})
+
+
 class InvestigationCoverageReadOffTheEvidence(unittest.TestCase):
     """§2.4 point 2: a Malicious observation is covered "as §1.5 covers an alert", by the Benign observations
     that cover it, read off the evidence as at triage, never by a mark the executor sets."""

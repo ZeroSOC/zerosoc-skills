@@ -1,7 +1,7 @@
 {
  "case_uid": "CASE-2201",
  "severity": "Medium",
- "playbook": "04-Playbooks/02-Investigation-Response/00-generic.md",
+ "playbook": "04-Playbooks/02-Investigation/00-generic.md",
  "playbook_version": "2026-11-13",
  "incident_category": "IC-06",
  "alerts": [
