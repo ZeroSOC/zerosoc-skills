@@ -34,7 +34,7 @@ an implementation: the playbook paths and the selector's sections change.
   this activity on this entity at this time; a record of another activity, or of none, such as a bare
   maintenance window, explains nothing (triage step 7, investigation `rules/tag.md`).
 - **The Defender for Business binding answers the seven data sources the triage playbooks added**, all
-  unavailable.
+  unavailable, and is checked against the manifest of `microsoft-security-v0.8.0`.
 - **Framework pin to `304fd86`** (#144, #146, #147, #148); the references are regenerated.
 
 **For an implementation.** Read playbooks from `02-Investigation/` and `03-Response/`; ask the selector
