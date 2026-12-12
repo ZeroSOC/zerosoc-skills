@@ -63,7 +63,7 @@ cites an entity the Benign one is "about" (or rests on as its "artifact"), one t
 itself in "about", "artifact" or "entity", and one its "covers" names by the observation's id or its
 alert's; it leaves one out only through "not_covering" with a reason. An entity is named by any value
 "entities" holds for it (an account names a user, never the process that ran as it). A Benign observation
-about one device covers nothing on another. A High one is covered only by a covering Benign observation at High, a Medium or
+about one asset or one identity covers nothing on another of its kind. A High one is covered only by a covering Benign observation at High, a Medium or
 Low one by covering Benign weights that add up to more than its own. "coverage" gives, for each Malicious
 observation that stands, what covers it and the rule as it applied. A "covered" mark the executor set is
 not read; one the evidence does not bear out is listed in "covered_unpaid" and "coverage_note". A ledger
@@ -145,7 +145,7 @@ try:
 except ImportError:
     decision_notes = neutralized = techniques_of = None
 
-from coverage import W, aliases, alerts_citing, covered as is_covered, devices_of, exclusions, explained_at, names_of, same_device  # one rule at both gates
+from coverage import W, aliases, alerts_citing, cited as cited_by, covered as is_covered, exclusions, explained_at, names_of, same_scope, scopes_of  # one rule at both gates
 
 LEVELS = ["Low", "Medium", "High"]
 
@@ -426,11 +426,11 @@ def links(active, ledger, empty, folded, notes):
     Benign observations that cover it, read off the evidence (coverage.py). A Benign
     observation covers a Malicious one that is or restates an alert whose evidence cites an entity it is
     about, one that names such an entity itself, and one its "covers" names, by the observation's id or
-    its alert's; it leaves one out only through "not_covering", with a reason, and covers nothing on a device
-    it is not about. The arithmetic is the coverage arithmetic, per observation."""
+    its alert's; it leaves one out only through "not_covering", with a reason, and covers nothing on an asset
+    or an identity it is not about. The arithmetic is the coverage arithmetic, per observation."""
     entities = ledger.get("entities") or []
     citing, alias = alerts_citing(entities), aliases(entities)
-    named_as, on = devices_of(entities)
+    scopes = scopes_of(entities)
     owner, _ = alert_index(ledger)
     ids_of = {}
     for i, a in owner.items():
@@ -453,11 +453,11 @@ def links(active, ledger, empty, folded, notes):
         alert = m.get("_alert") or (owner.get(str(alert_bound(m, owner, empty))) if owner else None)
         ids = {str(m["id"]), *(x for x, into in folded.items() if into == m["id"]), *ids_of.get(alert, ())}
         names = expand(names_of(m, ("entity",)))
-        # an observation about one device covers nothing on another
-        devices = set().union(*(on.get(i, set()) for i in ids)) | (names & named_as.keys())
+        # an observation about one asset or one identity covers nothing on another
+        scope = cited_by(scopes, ids) | names
         covering = [b for b in ben if not ids & reach[b["id"]][2]
                     and (ids & reach[b["id"]][1] or names & reach[b["id"]][0])
-                    and same_device(reach[b["id"]][0], devices, named_as)]
+                    and same_scope(reach[b["id"]][0], scope, scopes)]
         ok, rule = is_covered(m["confidence"], covering)
         out[m["id"]] = {"observation": m["id"], "confidence": m["confidence"], "covered": ok,
                         "covering": [b["id"] for b in covering], "rule": rule, "explained_at": explained_at(covering)}

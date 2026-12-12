@@ -9,8 +9,9 @@ what is read off the evidence, not chosen: "about" (and "artifact") name the ent
 observation rests on, by any value the evidence inventory holds for them, and it covers every alert
 whose evidence cites one of them, and every Malicious observation that names one of them, besides what
 its "covers" names. It leaves one out only through "not_covering", with a reason.
-An observation about one device covers nothing on another: a reading of one host explains no activity on
-another, whatever file or account the two share.
+An observation about one asset or one identity covers nothing on another of its kind: a reading of one
+host explains no activity on another, nor one about one user the activity of another, whatever file or
+address the two share.
 
 triage_decide.py and resolve.py read this module from their own scripts/ directory, where
 tools/build_references.py copies it, so the two gates apply one rule.
@@ -21,8 +22,19 @@ W = {"Low": 1, "Medium": 2, "High": 3}
 NAMES = ("name", "value", "sha256", "sha1", "md5", "upn", "account", "address")
 """The values an inventory entity can be named by in an observation's "about"."""
 
-USER_NAMES = ("upn", "account")
-"""What names a user. A process or a file carries them too, naming the user it ran as, and is not named by them."""
+USER_NAMES = {"upn": ("user", "account", "mailbox"), "account": ("user", "account")}
+"""The fields that name a user, and the types they name; a mailbox is also named by its own UPN. A process
+or a file carries them too, naming the user it ran as, and is not named by them."""
+
+SCOPES = {
+    "device": ("device", "iotdevice"),
+    "cloud resource": ("azureresource", "amazonresource", "googlecloudresource"),
+    "application": ("cloudapplication", "oauthapplication"),
+    "identity": ("user", "account", "mailbox", "serviceprincipal"),
+}
+"""The assets and identities of the inventory, each kind by the entity types it comes as. An observation
+about one covers nothing on another of the same kind; two of different kinds, a host and a cloud resource,
+may be one thing, and do not part an observation from an alert."""
 
 PREFIXES = ("sha256:", "sha1:", "md5:", "hash:", "file:", "process:", "device:", "host:", "user:", "account:",
             "upn:", "ip:", "url:", "mailbox:")
@@ -38,7 +50,7 @@ def named(value):
 
 def own_names(entity):
     """The fields that name the entity itself."""
-    return [f for f in NAMES if f not in USER_NAMES or entity.get("type") in ("user", "account")]
+    return [f for f in NAMES if f not in USER_NAMES or entity.get("type") in USER_NAMES[f]]
 
 
 def alerts_citing(entities):
@@ -63,27 +75,37 @@ def aliases(entities):
     return out
 
 
-def devices_of(entities):
-    """Each value a device of the inventory is named by -> the values of every device it names (itself), and
-    each alert id -> the devices its evidence cites."""
-    named_as, on = {}, {}
+def scopes_of(entities):
+    """Each kind of asset or identity -> (each value an entity of that kind is named by -> every value it is
+    named by, each alert id -> the values of the entities of that kind its evidence cites)."""
+    out = {kind: ({}, {}) for kind in SCOPES}
     for entity in entities or []:
-        if entity.get("type") != "device":
+        kind = next((k for k, types in SCOPES.items() if entity.get("type") in types), None)
+        if kind is None:
             continue
+        named_as, on = out[kind]
         values = {named(entity[f]) for f in own_names(entity) if entity.get(f) not in (None, "")}
         for v in values:
             named_as.setdefault(v, set()).update(values)
         for alert in entity.get("alert_ids") or []:
             on.setdefault(str(alert), set()).update(values)
-    return named_as, on
+    return out
 
 
-def same_device(names, other, named_as):
-    """Whether two sets of names can be about the same activity: true unless each names a device and they
-    name no device in common."""
-    mine = set().union(*(named_as[v] for v in names if v in named_as)) if names else set()
-    theirs = set().union(*(named_as.get(v, {v}) for v in other)) if other else set()
-    return not mine or not theirs or bool(mine & theirs)
+def cited(scopes, alert_ids):
+    """The values of every asset and identity the evidence of these alerts cites."""
+    return set().union(*(on.get(str(a), set()) for _, on in scopes.values() for a in alert_ids))
+
+
+def same_scope(names, other, scopes):
+    """Whether an observation naming `names` can explain activity naming `other`: true unless, for some kind
+    of asset or identity, each names one and the two name none in common."""
+    for named_as, _ in scopes.values():
+        mine = set().union(*(named_as[v] for v in names if v in named_as))
+        theirs = set().union(*(named_as[v] for v in other if v in named_as))
+        if mine and theirs and not mine & theirs:
+            return False
+    return True
 
 
 def names_of(f, also=()):

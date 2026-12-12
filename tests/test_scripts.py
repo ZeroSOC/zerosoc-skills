@@ -401,9 +401,22 @@ def _two_hosts(benign, malicious=()):
                          {"type": "file", "name": "tool.exe", "sha256": "f" * 64, "alert_ids": ["A1", "A2"]}]}
 
 
+def _two_of(kind_a, kind_b, benign, shared=None):
+    """Two alerts, each citing one entity of its own and one address they share."""
+    a, b = kind_a, kind_b
+    return {"alerts": [{"id": "A1", "type": "Credential access", "entity": a["name"], "confidence": "Medium"},
+                       {"id": "A2", "type": "Credential access", "entity": b["name"], "confidence": "Medium"}],
+            "observations": [{"id": "O1", "side": "Malicious", "confidence": "Medium", "event_refs": ["A1"]},
+                             {"id": "O2", "side": "Malicious", "confidence": "Medium", "event_refs": ["A2"]},
+                             dict(benign, side="Benign", event_refs=["Q1"])],
+            "entities": [dict(a, alert_ids=["A1"]), dict(b, alert_ids=["A2"]),
+                         {"type": "ip", "name": shared or "203.0.113.7", "alert_ids": ["A1", "A2"]}]}
+
+
 class CoverageStaysOnItsActivity(unittest.TestCase):
-    """An entity is named by its own identifiers, and an observation about one device covers nothing on
-    another (Case 257: a reading of one server's process chain covered an alert on a third machine)."""
+    """An entity is named by its own identifiers, and an observation about one asset or one identity covers
+    nothing on another of its kind (Case 257: a reading of one server's process chain covered an alert on a
+    third machine)."""
 
     def test_a_process_is_not_named_by_the_account_it_ran_as(self):
         r = triage.decide(_two_hosts({"id": "B1", "confidence": "High", "about": ["c" * 64]}))
@@ -431,6 +444,40 @@ class CoverageStaysOnItsActivity(unittest.TestCase):
                  "event_refs": ["Q2"]}
         r = inv.resolve(_two_hosts({"id": "O3", "confidence": "High", "about": ["host-1", "f" * 64]}, [stray]))
         self.assertEqual({c["observation"]: c["covering"] for c in r["coverage"]}["O4"], [])
+
+    def test_an_observation_about_one_user_covers_no_alert_about_another(self):
+        ledger = _two_of({"type": "user", "name": "ann@example.org", "upn": "ann@example.org"},
+                         {"type": "user", "name": "bob@example.org", "upn": "bob@example.org"},
+                         {"id": "O3", "confidence": "High", "about": ["ann@example.org", "203.0.113.7"]})
+        self.assertEqual({c["observation"]: c["covering"] for c in inv.resolve(ledger)["coverage"]},
+                         {"O1": ["O3"], "O2": []})
+        ledger["observations"][2]["id"] = "B1"
+        self.assertEqual({c["alert"]: c["covered"] for c in triage.decide(ledger)["coverage"]},
+                         {"A1": True, "A2": False})
+
+    def test_a_user_and_their_mailbox_are_one_identity(self):
+        ledger = _two_of({"type": "user", "name": "ann@example.org", "upn": "ann@example.org"},
+                         {"type": "mailbox", "name": "ann@example.org", "upn": "ann@example.org",
+                          "account": "EXAMPLE\\ann"},
+                         {"id": "O3", "confidence": "High", "about": ["ann@example.org"]})
+        self.assertEqual({c["observation"]: c["covering"] for c in inv.resolve(ledger)["coverage"]},
+                         {"O1": ["O3"], "O2": ["O3"]})
+
+    def test_an_observation_about_one_cloud_resource_covers_no_alert_on_another(self):
+        ledger = _two_of({"type": "azureresource", "name": "/subscriptions/s/resourcegroups/g/vm-1"},
+                         {"type": "azureresource", "name": "/subscriptions/s/resourcegroups/g/vm-2"},
+                         {"id": "O3", "confidence": "High", "about": ["/subscriptions/s/resourcegroups/g/vm-1",
+                                                                       "203.0.113.7"]})
+        self.assertEqual({c["observation"]: c["covering"] for c in inv.resolve(ledger)["coverage"]},
+                         {"O1": ["O3"], "O2": []})
+
+    def test_assets_of_different_kinds_do_not_part_an_observation_from_an_alert(self):
+        # a host and a cloud resource may be one machine: the kinds are compared each with its own
+        ledger = _two_of({"type": "device", "name": "host-1"},
+                         {"type": "azureresource", "name": "/subscriptions/s/resourcegroups/g/host-1"},
+                         {"id": "O3", "confidence": "High", "about": ["host-1", "203.0.113.7"]})
+        self.assertEqual({c["observation"]: c["covering"] for c in inv.resolve(ledger)["coverage"]},
+                         {"O1": ["O3"], "O2": ["O3"]})
 
     def test_three_hosts_one_user(self):
         """Case 257's last investigation ledger: the reading of ENEA's process chain (O10) covered the alert on
