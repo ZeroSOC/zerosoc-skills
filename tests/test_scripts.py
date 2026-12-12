@@ -486,6 +486,36 @@ class CoverageStaysOnItsActivity(unittest.TestCase):
             r = inv.resolve(json.load(f))
         covering = {c["observation"]: c["covering"] for c in r["coverage"]}
         self.assertEqual((covering["O6"], covering["O8"]), ([], []))
+def _two_devices(*benign):
+    """One account's alerts on two servers: a maintenance record about one server must not explain the other."""
+    return {"alerts": [{"id": "A1", "type": "Remote execution / lateral movement", "entity": "srv-1", "confidence": "Medium"},
+                       {"id": "A2", "type": "Remote execution / lateral movement", "entity": "srv-2", "confidence": "Medium"}],
+            "entities": [{"type": "device", "name": "srv-1", "alert_ids": ["A1"]},
+                         {"type": "device", "name": "srv-2", "alert_ids": ["A2"]},
+                         {"type": "user", "name": "admin@corp", "alert_ids": ["A1", "A2"]},
+                         {"type": "file", "name": "plink.exe", "device": "srv-1", "alert_ids": ["A1"]}],
+            "observations": [dict(b, side="Benign", event_refs=b.get("event_refs", ["KB-1"])) for b in benign]}
+
+
+class CoverageStaysOnItsDevice(unittest.TestCase):
+    """An observation about one device covers nothing on another, at both gates."""
+
+    def test_a_window_on_one_server_explains_nothing_on_the_other(self):
+        r = triage.decide(_two_devices({"id": "B1", "confidence": "High", "about": ["srv-1", "admin@corp"],
+                                        "covers": ["A2"]}))
+        self.assertEqual({c["alert"]: c["covered"] for c in r["coverage"]}, {"A1": True, "A2": False})
+        self.assertEqual(r["decision"], "Promote")
+
+    def test_an_observation_about_no_device_still_covers_both(self):
+        r = triage.decide(_two_devices({"id": "B1", "confidence": "High", "about": ["admin@corp"]}))
+        self.assertEqual(r["decision"], "Close")
+
+    def test_at_investigation_too(self):
+        ledger = _two_devices({"id": "O3", "confidence": "High", "about": ["srv-1"], "covers": ["O2"]})
+        ledger["observations"][:0] = [{"id": "O1", "side": "Malicious", "confidence": "Medium", "event_refs": ["A1"]},
+                                      {"id": "O2", "side": "Malicious", "confidence": "Medium", "event_refs": ["A2"]}]
+        r = inv.resolve(ledger)
+        self.assertEqual({c["observation"]: c["covered"] for c in r["coverage"]}, {"O1": True, "O2": False})
 
 
 class InvestigationCoverageReadOffTheEvidence(unittest.TestCase):

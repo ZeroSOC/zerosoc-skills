@@ -637,6 +637,30 @@ class CandidateCategoriesOfRealPlaybooks(unittest.TestCase):
         by_type = result["candidate_incident_categories_by_alert_type"]
         self.assertEqual(by_type["Credential dumping"][0], "IC-06")
 
+    def select(self, root, *args):
+        return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "shared", "select_playbook.py"),
+                               "--root", root, *args, "--json"], capture_output=True, text=True)
+
+    def test_an_alert_type_comes_with_the_checks_its_domain_shares(self):
+        result = json.loads(self.select(self.TRIAGE, "--domain", "Identity", "--alert-type",
+                                        "Impossible-travel / anomalous sign-in").stdout)
+        self.assertTrue(result["text"].startswith("## Common checks"))
+        self.assertIn("### Impossible-travel / anomalous sign-in", result["text"])
+        self.assertEqual(result["candidate_incident_categories"][0], "IC-06")
+
+    def test_investigation_and_response_are_selected_from_their_own_sets(self):
+        root = os.path.join(ROOT, "framework")
+        investigation = json.loads(self.select(root, "--category", "IC-01").stdout)
+        self.assertEqual(investigation["path"], "04-Playbooks/02-Investigation/01-phishing.md")
+        response = json.loads(self.select(root, "--category", "IC-01", "--response").stdout)
+        self.assertEqual(response["path"], "04-Playbooks/03-Response/01-phishing.md")
+
+    def test_a_category_without_a_response_playbook_has_the_common_actions_alone(self):
+        """No catch-all for response: the generic investigation playbook holds no actions."""
+        ran = self.select(os.path.join(ROOT, "framework"), "--category", "IC-05", "--response")
+        self.assertEqual(ran.returncode, 2)
+        self.assertIn("common actions", ran.stderr)
+
 
 class TheRuleText(unittest.TestCase):
     FILES = [os.path.join(ROOT, "skills", skill, "rules", f"{name}.md")

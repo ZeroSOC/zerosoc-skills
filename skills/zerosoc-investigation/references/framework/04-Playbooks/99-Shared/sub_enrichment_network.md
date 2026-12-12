@@ -1,15 +1,13 @@
 ---
 title: Network Entity Enrichment
 type: reference
-last_updated: 2026-11-12
+last_updated: 2026-12-12
 license: Apache-2.0
 status: draft
 ---
-<!-- generated from zerosoc-framework@1940cf8a66c4 : 04-Playbooks/99-Shared/sub_enrichment_network.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@0f83c93827a5 : 04-Playbooks/99-Shared/sub_enrichment_network.md — do not edit; regenerate with tools/build_references.py -->
 
 # Network Entity Enrichment
-
-> **Draft.** This enrichment reference has not been verified in detail. Treat it as a proposal open to review rather than as guidance to follow, and expect it to change.
 
 Enrichment content for **network** entities — the IP address, domain, and URL **observables** (scalar values of the OCSF [Observable](https://schema.ocsf.io/1.9.0/objects/observable) object, not full entity objects) that pivot an investigation. This is one of the phase-neutral per-entity enrichment sub-playbooks consumed by both the Triage and Investigation methods ([Detection & Analysis](../../03-Processes/02-detection_and_analysis.md)); the entity-vs-observable distinction is defined in the [Entity definitions](../../01-Foundation/definitions.md). Governance policy on egress is canonical in [Data-Handling & OSINT Egress Boundaries §4](../../07-Governance/agentic_guardrails.md); the operative rules are restated inline in [§3](#3-egress-rules-what-may-leave-the-environment) for immediate use at the point of work.
 
@@ -38,7 +36,7 @@ The goal is to turn the observable into a **known asset and owner**, not a reput
 - **Internal IP →** resolve to a host via IPAM / DHCP lease / reverse DNS (PTR); then CMDB for asset identity, owner, business criticality (critical-entity status), and network zone; NAC / switch-port / AD computer object for the live binding. Pivot to [Asset](sub_enrichment_asset.md) and [Identity](sub_enrichment_identity.md) (owner).
 - **Internal domain / hostname →** internal (split-horizon) DNS forward/reverse, AD-integrated zones, and the service/CMDB catalog for the owning application and team.
 - **Internal URL →** the internal application/service catalog for the owning app, team, and data classification. **Do not detonate or render** a known internal service — investigate it as an [Asset](sub_enrichment_asset.md), not as a threat indicator.
-- **Signal:** an internal IP or host with **no IPAM or CMDB record** is itself notable — an unmanaged, rogue, or shadow asset — and SHOULD be flagged, not dismissed.
+- An internal IP or host with **no IPAM or CMDB record** is a visibility gap: recorded as such, weighed on neither side.
 
 ### 2.2 External observables (indicators) — threat intelligence, registration, safe content inspection
 
@@ -58,7 +56,7 @@ These are the operative, immediately-actionable constraints; the governing polic
 
 ## 4. Cross-entity pivots
 
-- **Internal IP / host →** [Asset](sub_enrichment_asset.md) (identity, criticality, zone) and [Identity](sub_enrichment_identity.md) (owner/operator).
+- **Internal IP / host →** [Asset](sub_enrichment_asset.md) (identity, criticality, zone), [Identity](sub_enrichment_identity.md) (owner/operator), and the [process](sub_enrichment_artifact.md) and account on the host whose connection matches the event's time, destination and port.
 - **External indicator →** the internal [Asset](sub_enrichment_asset.md)s that communicated with it (scope of exposure), and [Artifact](sub_enrichment_artifact.md) for any file or hash it served or received.
 - **Sender / URL / domain** observables surfaced from mail flow pivot to and from [Email message](sub_enrichment_email_message.md).
 
@@ -71,7 +69,6 @@ These are the operative, immediately-actionable constraints; the governing polic
 | Lookalike / homoglyph / typosquat of an owned brand | External domain | Targets your users and partners for impersonation and credential harvesting. |
 | Fast-flux (rapidly rotating A records) | External domain | Evasive, resilient hosting typical of botnets and bulletproof providers. |
 | Reputation hit on shared hosting / CDN | External IP | Suggestive but **not** attributable to the specific tenant — corroborate before acting. |
-| Internal IP / host with no IPAM or CMDB record | Internal IP | Unmanaged, rogue, or shadow asset — a visibility and exposure gap in itself. |
 | Owned-public IP exposing an unexpected internal service | Ambiguous / owned-public | Possible shadow-IT exposure or misconfiguration widening the external attack surface. |
 
 ## Produces

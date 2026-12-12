@@ -1,6 +1,6 @@
 # Generated framework references
 
-Source: zerosoc-framework@1940cf8a66c47c63ef8450b91491a7bfea673bb8 (Apache-2.0).
+Source: zerosoc-framework@0f83c93827a5e6f502bc88c52542aaf7a046cb30 (Apache-2.0).
 
 Do not edit these files; regenerate with `python3 tools/build_references.py`.
 
@@ -12,22 +12,22 @@ Do not edit these files; regenerate with `python3 tools/build_references.py`.
 - `references/framework/02-Taxonomy/incident_categories.md`
 - `references/framework/03-Processes/02-detection_and_analysis.md`
 - `references/framework/03-Processes/03-response.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/00-generic.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/01-phishing.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/02-bec.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/03-ransomware.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/04-dos.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/05-commodity_malware.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/06-identity_credential_attack.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/07-web_app_exploitation.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/08-infrastructure_compromise.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/09-insider_threat.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/10-supply_chain.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/11-data_breach_exfiltration.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/12-resource_hijacking.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/13-destructive_wiper.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/14-ot_ics.md`
-- `references/framework/04-Playbooks/02-Investigation-Response/15-ai_ml_system.md`
+- `references/framework/04-Playbooks/02-Investigation/00-generic.md`
+- `references/framework/04-Playbooks/02-Investigation/01-phishing.md`
+- `references/framework/04-Playbooks/02-Investigation/02-bec.md`
+- `references/framework/04-Playbooks/02-Investigation/03-ransomware.md`
+- `references/framework/04-Playbooks/02-Investigation/04-dos.md`
+- `references/framework/04-Playbooks/02-Investigation/05-commodity_malware.md`
+- `references/framework/04-Playbooks/02-Investigation/06-identity_credential_attack.md`
+- `references/framework/04-Playbooks/02-Investigation/07-web_app_exploitation.md`
+- `references/framework/04-Playbooks/02-Investigation/08-infrastructure_compromise.md`
+- `references/framework/04-Playbooks/02-Investigation/09-insider_threat.md`
+- `references/framework/04-Playbooks/02-Investigation/10-supply_chain.md`
+- `references/framework/04-Playbooks/02-Investigation/11-data_breach_exfiltration.md`
+- `references/framework/04-Playbooks/02-Investigation/12-resource_hijacking.md`
+- `references/framework/04-Playbooks/02-Investigation/13-destructive_wiper.md`
+- `references/framework/04-Playbooks/02-Investigation/14-ot_ics.md`
+- `references/framework/04-Playbooks/02-Investigation/15-ai_ml_system.md`
 - `references/framework/04-Playbooks/99-Shared/sub_enrichment_artifact.md`
 - `references/framework/04-Playbooks/99-Shared/sub_enrichment_asset.md`
 - `references/framework/04-Playbooks/99-Shared/sub_enrichment_email_message.md`

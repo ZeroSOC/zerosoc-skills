@@ -44,7 +44,7 @@
         "03-Processes/03-response.md"
       ],
       "globs": [
-        "04-Playbooks/02-Investigation-Response/*.md",
+        "04-Playbooks/02-Investigation/*.md",
         "04-Playbooks/99-Shared/*.md"
       ],
       "shared_scripts": [
@@ -69,7 +69,7 @@
         "05-Metrics/operational_metrics.md"
       ],
       "globs": [
-        "04-Playbooks/02-Investigation-Response/*.md"
+        "04-Playbooks/03-Response/*.md"
       ],
       "shared_scripts": [
         "select_playbook.py"

@@ -3,8 +3,8 @@ name: zerosoc-triage
 description: Triage a security alert under the ZeroSOC Framework (Phase 2.a). Selects the domain triage playbook, enriches the entities, tags every observation Malicious or Benign with a confidence, applies the coverage rule to decide Close (False Positive, Benign, Duplicate) or Promote, and produces a conformant Triage Note plus the Triage to Investigation contract. Use when an alert, a detection, a user report or any suspected-incident intake needs a disposition.
 license: Apache-2.0
 metadata:
-  version: "0.6.3"
-  framework: "zerosoc-framework@1940cf8 (2026-12-04)"
+  version: "0.7.0"
+  framework: "zerosoc-framework@0f83c93 (2026-12-12)"
   status: draft
   author: ZeroSOC
 ---
@@ -116,7 +116,8 @@ Read per alert: the playbook section the script prints.
    the domain's Alert Catalog and the enrichment of step 6 directly. Then, for each type you chose, run:
    `python3 scripts/select_playbook.py --domain Endpoint --alert-type "Malware / loader execution" --bindings zerosoc.capabilities.json`.
    It prints the playbook version, the required data sources with their availability, the **visibility
-   gaps** to record, the section's candidate Incident Categories and only the per-alert section you need.
+   gaps** to record, the section's candidate Incident Categories, the checks every alert type of the
+   domain shares and only the per-alert section you need.
    Record the selection in the ledger (`playbook`, `playbook_version`, `domain`; for a Case whose alerts
    span domains, the domain of most of them, and the others' playbooks in the Note's Provenance): a Case
    whose playbook is not recorded cannot be reproduced. The candidate Incident Categories are yours to
@@ -139,10 +140,11 @@ Read per alert: the playbook section the script prints.
 6. **Enrich**, starting from what the detection already asserted rather than repeating it: a
    family it named is looked up for its behaviour, not re-attributed, and a question it has already
    answered is recorded with the detection as its source and asked again only where the decision turns on
-   it and the answer can be checked independently. Go through the playbook's *Enrich entities* links (the `99-Shared` sub-playbooks;
-   carry back their **Produces** outputs by name) and its numbered **Checks**. Query threat intelligence,
-   the asset inventory, the directory, the SOC Knowledge Base, prior Cases, the 30-day history, lateral
-   scope and the campaign check. **Egress rule**: only hashes and already-public IPs and domains leave the
+   it and the answer can be checked independently. Ask the questions every Case shares that this one turns
+   on (role, explanation on record, threat intelligence, process tree, originating process, source and
+   target activity, baseline, prior Cases, campaign), then the domain's common checks and the alert type's
+   numbered **Checks**; follow the *Enrich entities* links (the `99-Shared` sub-playbooks) and carry back
+   their **Produces** outputs by name. **Egress rule**: only hashes and already-public IPs and domains leave the
    environment; never files, full URLs or message bodies; detonation only in an isolated sandbox. A
    provider the binding marks `tenant` is the organization's own system and may be asked about internal
    observables too. **Several providers of one class**: ask each about the observables it `accepts`; each
@@ -160,11 +162,11 @@ Read per alert: the playbook section the script prints.
    Malicious activity is an attack, or an unauthorized action against the organization's assets; Benign
    activity is authorized, expected or acceptable, and it is acceptable when whoever is accountable for
    the asset, data or policy says so and the observation cites that statement.
-   A `Benign (High)` observation is one that **explains** an alert: an approved exception or documented
-   change in the Knowledge Base, an authorized test window covering the host and time, a known-benign
-   recurrence with the same parameters. A result that only shows the alerted activity took place confirms
+   A `Benign (High)` observation is one that **explains** an alert: an approved exception, documented
+   change or authorized test that names this activity on this host at this time, a known-benign
+   recurrence with the same parameters. A record of another activity, or of none, explains nothing. A result that only shows the alerted activity took place confirms
    the alert, on the Malicious side. Name in `about` the entities a Benign observation rests
-   on: it covers every alert citing them. A prior Case's verdict is context, never a verdict: verify its
+   on: it covers every alert citing them. An observation about one asset or one identity covers nothing on another of its kind. A prior Case's verdict is context, never a verdict: verify its
    reasoning applies to *this* Case. A campaign across many entities is one Case, at the campaign's severity.
 8. **Classify.** Validate or override the source `severity_id` from asset criticality, identity
    privilege and blast radius, and state why. Record `impact_id` only when already known; never guess.

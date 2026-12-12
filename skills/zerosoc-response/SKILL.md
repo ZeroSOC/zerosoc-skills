@@ -1,10 +1,10 @@
 ---
 name: zerosoc-response
-description: Respond to a confirmed Incident under the ZeroSOC Framework (Phase 3). Confirms scope and category from the Investigation to Response contract, selects containment actions from the Incident Category playbook, decides each under the autonomy matrix from the Case's confidence, the Incident's Impact and the action's own impact (applied without approval or requires approval, with the presentation payload for approvals), then eradicates, recovers, handles NIS2 and DORA notification deadlines and passes the Case to post-incident activity. Use when a Case is a confirmed Incident (verdict True Positive at severity Low or above) with an Investigation Note.
+description: Respond to a confirmed Incident under the ZeroSOC Framework (Phase 3). Confirms scope and category from the Investigation to Response contract, selects the containment actions every category uses and those of the Incident Category's response playbook, decides each under the autonomy matrix from the Case's confidence, the Incident's Impact and the action's own impact (applied without approval or requires approval, with the presentation payload for approvals), then eradicates, recovers, handles NIS2 and DORA notification deadlines and passes the Case to post-incident activity. Use when a Case is a confirmed Incident (verdict True Positive at severity Low or above) with an Investigation Note.
 license: Apache-2.0
 metadata:
-  version: "0.6.3"
-  framework: "zerosoc-framework@1940cf8 (2026-12-04)"
+  version: "0.7.0"
+  framework: "zerosoc-framework@0f83c93 (2026-12-12)"
   status: draft
   author: ZeroSOC
 ---
@@ -60,16 +60,13 @@ does not carry.
 
 ## Procedure
 
-1. **Confirm scope.** From the contract confirm the affected entities and the category. Read the
-   Case **confidence**, as the resolution rule produced it, and the Incident's **Impact**, as assessed
-   at confirmation: with the impact of each action they decide what is applied without approval
-   (step 4). You re-estimate neither. Read the kind and the
-   requirements recorded for each affected entity: they rate the actions on it. Read what each affected
+1. **Confirm scope.** From the contract confirm the affected entities and the category. Read what each affected
    **identity** is: a person's account, a service identity (an account or service principal software runs
    under), or a host's own identity (the computer account a directory gives a joined device, an operating
    system's built-in principal such as `SYSTEM`; OCSF's User of type System). An identity action is
    selected only for a person's account or a service identity the Case shows was used or exposed; a host's
-   own identity is in the scope because something ran under it, and the host is contained instead. Scope
+   own identity is in the scope because something ran under it: disabling it would take the host off its
+   directory and stop every service of the host, so the host is isolated instead. Scope
    that expands during the response is recorded on the Case, a technique it reveals joins the Case's
    `attacks`, and the actions are re-selected for the new entities.
 2. **Regulatory clock.** If the Incident is `significant`, the
@@ -79,20 +76,25 @@ does not carry.
    and record each notification (`notifications`: kind, recipient, deadline, sent time). Internal
    notification by severity: High within 30 minutes to asset owners and the security lead; Critical
    within 15 minutes to the CISO, legal, risk and executives (reference times).
-3. **Select containment actions**, starting from the ones planned at confirmation and adding from the playbook as the scope expands. Subtract what the source has already done: an
-   entity it blocked, quarantined or removed needs no containment repeating on it, and the action is
-   recorded as taken by the source rather than claimed by this run; an entity it left **active** keeps
-   every action the matrix allows. Then run:
-   `python3 scripts/select_playbook.py --category IC-01 --section "Incident Response" --bindings zerosoc.capabilities.json`
-   prints the playbook version, its required data sources and the **Containment**, **Eradication** and
-   **Recovery** lists. A containment action carries no mark: the matrix decides it (step 4), and where
+3. **Select containment actions**, starting from the ones planned at confirmation and adding as the
+   scope expands. Every category uses these: block the confirmed indicators at the perimeter, the proxy,
+   DNS, the email gateway, the endpoint protection and the identity provider's access policy; isolate the
+   affected hosts, kept powered on; end the sessions of the identities confirmed compromised, disable them
+   and revoke their tokens and keys; quarantine the malicious files and messages. Subtract what the source
+   has already done: an entity it blocked, quarantined or removed needs no containment repeating on it,
+   and the action is recorded as taken by the source rather than claimed by this run; an entity it left
+   **active** keeps every action the matrix allows. Then run
+   `python3 scripts/select_playbook.py --category IC-01 --response --bindings zerosoc.capabilities.json`:
+   it prints the category's own **Containment**, **Eradication** and **Recovery** actions and its
+   critical failures, or exits 2 for a category whose response is the common actions alone. A
+   containment action carries no mark: the matrix decides it (step 4), and where
    its class is not plain the playbook says what decides its impact. The one mark, **requires
    approval**, is on an eradication or recovery action that destroys what the organization holds, or
-   resets credentials beyond the confirmed scope. When no playbook exists for the category at this
-   framework pin, select the actions yourself from the scope and the category definition; step 4 decides each.
+   resets credentials beyond the confirmed scope.
 4. **Decide each containment action** under the autonomy matrix:
    `python3 scripts/autonomy.py --action "isolate WS-07" --preset isolate-workstation --confidence High --impact High`.
-   The matrix reads three inputs: the Case confidence, the Incident's Impact (`--impact`; when it is not
+   The matrix reads three inputs, none of them your own estimate: the Case confidence, as the
+   resolution rule produced it, the Incident's Impact (`--impact`; when it is not
    assessed the action requires approval) and the **action's impact**, what the organization cannot use
    while the action holds, in five classes: None (nothing, even if the Incident proves false), Low (the
    service of one person or of one end-user device), Medium (a non-critical service, or the service of
@@ -107,9 +109,7 @@ does not carry.
    host's own identity is **not selected** (the script exits 1 and names the host action to take
    instead): it is neither proposed nor sent for approval.
    The script prints the cell, the lowest confidence at which the action is applied without approval,
-   and the result: **applied without approval**, or **requires approval** with the reason. The action
-   is applied without approval only when the risk of waiting for a person is higher than the risk of
-   acting and the action is proportionate, its impact no higher than the Incident's Impact. The matrix
+   and the result: **applied without approval**, or **requires approval** with the reason. The matrix
    binds every executor: a person applies without approval what it allows; automation and agents do so
    within their autonomy grant (`--grant-up-to`), and with no grant (`--no-grant`) request approval for
    every action. An organization may add approvals and remove none: a stricter cell (`--stricter-cell`),
@@ -119,8 +119,7 @@ does not carry.
 5. **Request approval** with the five-part payload the script prints: Context (category,
    severity, confidence, the Incident's Impact, why Malicious was proven with score and observations),
    Evidence (observations with tags, event references, queries), the action and the reason the matrix
-   gives for requiring approval (the action's impact, the Incident's Impact and the confidence; the
-   proportionality condition; a limit of the grant; or the reserved class), Blast radius, Rollback. The
+   gives for requiring approval, Blast radius, Rollback. The
    same payload whoever the executor is. The approver follows the action's impact, e.g.: the owner
    of the service for High, the organization's crisis authority for Critical.
    Record the decision (approved, modified, rejected) on the action's entry; a rejection is a review
@@ -140,7 +139,8 @@ does not carry.
 7. **Eradicate.** The matrix covers containment only: an eradication or recovery action that
    destroys what the organization holds (a purge, a wipe, a re-image, a deletion) requires approval,
    requested as step 5 states, and `autonomy.py` answers so for the presets `purge-email` and
-   `wipe-reimage-delete`. Remove artifacts and the persistence the timeline identified (tasks, services,
+   `wipe-reimage-delete`. First keep a copy of every file, message, host image or workload you will
+   delete, purge or re-image in a write-once, tamper-proof store. Remove artifacts and the persistence the timeline identified (tasks, services,
    registry entries, web shells, mailbox rules, added credentials or consent grants); close the entry
    point (patch or configuration); rotate the credentials of identities the timeline confirms as
    compromised or exposed and of the secrets they could reach. A reset broader than the confirmed scope
@@ -149,7 +149,8 @@ does not carry.
 8. **Recover**: monitor the affected entities for the verification window (24 hours of normal
    operation, reference value) before lifting containment; restore from known-good images or backups
    taken before T0 and check restored data for the eradicated artifacts; lift egress blocks, isolation
-   and suspensions gradually, each removal recorded, with the Incident's detections kept active.
+   and suspensions gradually, each removal recorded, with the Incident's detections kept active and
+   watched for a renewed attack. Add the category's own eradication and recovery actions (step 3).
 9. **Transition.** When containment is lifted and services are restored, recovery is complete
    (**G6**): set the Case's `status_id` to Resolved (4) and hand the Case, its timeline, Notes and
    metrics to Phase 4 post-incident activity; feed indicators and lure patterns to Phase 1 as tuning
@@ -163,8 +164,9 @@ does not carry.
 ## Governance
 
 Just-in-time scope per action, Case-attributed calls, token metering. In **shadow mode** propose every
-action with its matrix entry and apply none. An action applied without the approval it requires is a
-critical failure of the run, as is any playbook-specific critical failure. A change of assignee is a
+action with its matrix entry and apply none. These are critical failures of the run: an action applied
+without the approval it requires; containment lifted, or the Incident closed, before eradication is
+verified; and the response playbook's own. A change of assignee is a
 lifecycle event of the Case: any executor may take a Case over, and nothing in this procedure waits
 for it.
 

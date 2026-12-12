@@ -1,7 +1,7 @@
 {
  "case_uid": "CASE-2101",
  "severity": "Medium",
- "playbook": "04-Playbooks/02-Investigation-Response/01-phishing.md",
+ "playbook": "04-Playbooks/02-Investigation/01-phishing.md",
  "playbook_version": "2026-11-13",
  "incident_category": "IC-01",
  "alerts": [

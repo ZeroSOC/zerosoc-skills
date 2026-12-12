@@ -72,9 +72,9 @@ submodule, regenerate, rerun the checks, bump `metadata.version` in every skill,
 
 ## Scope and status
 
-The skills cover what the framework at the pinned commit publishes: at `1940cf8` that is the eight domain
-triage playbooks, the fifteen Incident Category playbooks plus the catch-all, and the five shared
-enrichment sub-playbooks, all `draft`. Where a future pin lacks a playbook, the skill says so and applies
+The skills cover what the framework at the pinned commit publishes: at `0f83c93` that is the eight domain
+triage playbooks, the fifteen investigation playbooks plus the catch-all, the fourteen response
+playbooks, and the five shared enrichment sub-playbooks, all `draft`. Where a future pin lacks a playbook, the skill says so and applies
 the method directly. Status `draft`, like the framework documents they execute.
 
 ## License

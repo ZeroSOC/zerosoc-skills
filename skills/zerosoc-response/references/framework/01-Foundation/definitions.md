@@ -2,10 +2,10 @@
 title: Definitions
 type: concept
 status: development
-last_updated: 2026-12-02
+last_updated: 2026-12-12
 license: Apache-2.0
 ---
-<!-- generated from zerosoc-framework@1940cf8a66c4 : 01-Foundation/definitions.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@0f83c93827a5 : 01-Foundation/definitions.md — do not edit; regenerate with tools/build_references.py -->
 
 # Standard SecOps Definitions
 
@@ -77,7 +77,7 @@ A tagged observation about a Case: something the executor asserts, carrying a **
     *   an **Alert** — a [Detection Finding [2004]](https://schema.ocsf.io/1.9.0/classes/detection_finding)
     *   an observed **remediation** — a [Remediation Activity [7001]](https://schema.ocsf.io/1.9.0/classes/remediation_activity)
     *   a check or validation query result — any event class in the System Activity, Application Activity or Network Activity categories
-    *   a **statement** — what a system of record or a person states rather than what telemetry shows: a Knowledge Base object, a change ticket, a deployment record, an inventory designation, a written authorization, a confirmed answer — cited by its identifier and version and by the system or the person that holds it. A Benign condition rests on one ([Detection & Analysis §1.5](../03-Processes/02-detection_and_analysis.md#15-triage-decision))
+    *   a **statement** — what a system of record or a person states rather than what telemetry shows: a Knowledge Base object, a change ticket, a deployment record, a written authorization, a confirmed answer — cited by its identifier and version and by the system or the person that holds it. A Benign verdict rests on one ([Detection & Analysis §1.5](../03-Processes/02-detection_and_analysis.md#15-triage-decision))
 
     `types` names which of the three an entry is — `alert`, `event` or `action`; an Observation that rests on a statement is the result of the check that consulted it and is typed `event` — and the side and the confidence are framework attributes on the object ([Case Schema §3](../02-Taxonomy/case_schema.md)). Absence of a side is how context is expressed.
 
@@ -161,8 +161,8 @@ Benign activity that correctly did *not* trigger any alarms. (The normal, silent
 ## 4. Playbook & Response Terminology
 
 ### Playbook
-A standardized, structured procedure detailing the analytical, investigative, and response actions for a specific domain or incident category. Playbooks define required telemetry inputs, hypothesis validation queries, containment/eradication procedures, completion criteria, and governance boundaries.
-*   **Context:** ZeroSOC Framework adopts a modular two-layer playbook architecture: **Domain Triage Playbooks** (for front-line alert validation and prioritization) and **Incident Category (IC) Investigation & Response Playbooks** (for concurrent Malicious/Benign hypothesis testing and response).
+A standardized, structured procedure detailing the analytical, investigative, and response actions for a specific domain or incident category. Playbooks define required telemetry inputs, hypothesis validation queries, containment/eradication procedures, and completion criteria.
+*   **Context:** ZeroSOC Framework has three kinds of playbook: **Domain Triage Playbooks** (for front-line alert validation and prioritization), **Investigation Playbooks** by Incident Category (for concurrent Malicious/Benign hypothesis testing) and **Response Playbooks** by Incident Category (for the containment, eradication and recovery actions of that category).
 *   **Terminology Note:** In the broader industry or depending on the specific SOAR vendor, these are often referred to as "Runbooks." To avoid ambiguity, the ZeroSOC Framework exclusively uses the term *Playbook* and intentionally omits the use of the term *Runbook*.
 
 ### Triage
