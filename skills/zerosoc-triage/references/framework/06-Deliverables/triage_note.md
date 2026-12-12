@@ -5,7 +5,7 @@ last_updated: 2026-11-12
 license: Apache-2.0
 status: draft
 ---
-<!-- generated from zerosoc-framework@0f83c93827a5 : 06-Deliverables/triage_note.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@304fd867feb0 : 06-Deliverables/triage_note.md — do not edit; regenerate with tools/build_references.py -->
 
 # Triage Note
 

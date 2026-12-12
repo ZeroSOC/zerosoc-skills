@@ -13,7 +13,7 @@ required_data_sources:
   - AI gateway logs
 status: draft
 ---
-<!-- generated from zerosoc-framework@0f83c93827a5 : 04-Playbooks/01-Triage/application.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@304fd867feb0 : 04-Playbooks/01-Triage/application.md — do not edit; regenerate with tools/build_references.py -->
 
 # Application Triage Playbook
 

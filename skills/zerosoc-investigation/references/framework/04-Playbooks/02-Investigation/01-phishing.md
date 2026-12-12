@@ -18,7 +18,7 @@ required_data_sources:
   - EDR
 status: draft
 ---
-<!-- generated from zerosoc-framework@0f83c93827a5 : 04-Playbooks/02-Investigation/01-phishing.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@304fd867feb0 : 04-Playbooks/02-Investigation/01-phishing.md — do not edit; regenerate with tools/build_references.py -->
 
 # 01-Phishing / Social Engineering Investigation
 

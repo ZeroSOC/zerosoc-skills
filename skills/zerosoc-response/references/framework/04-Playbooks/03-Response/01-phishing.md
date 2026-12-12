@@ -6,7 +6,7 @@ license: Apache-2.0
 incident_category: IC-01
 status: draft
 ---
-<!-- generated from zerosoc-framework@0f83c93827a5 : 04-Playbooks/03-Response/01-phishing.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@304fd867feb0 : 04-Playbooks/03-Response/01-phishing.md — do not edit; regenerate with tools/build_references.py -->
 
 # 01-Phishing / Social Engineering Response
 

@@ -10,7 +10,7 @@ required_data_sources:
   - Depends on the triggering alert (endpoint, identity, network, cloud, email, data, application, or OT/ICS telemetry)
 status: draft
 ---
-<!-- generated from zerosoc-framework@0f83c93827a5 : 04-Playbooks/02-Investigation/00-generic.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@304fd867feb0 : 04-Playbooks/02-Investigation/00-generic.md — do not edit; regenerate with tools/build_references.py -->
 
 # 00-Generic Investigation
 
@@ -19,7 +19,7 @@ The catch-all resolves a Case whose activity has not clustered into an [Incident
 ## Hypotheses
 
 * **Malicious:** the actor is malicious; the activity trends toward a foothold (a person, an endpoint, an identity, an application, infrastructure, a supplier) or an objective (fraud, extortion, denial of service, exfiltration, resource theft, destruction).
-* **Benign:** a business operation, a misconfiguration or an authorized test produced the telemetry: a change an approved ticket or maintenance window covers on the entity, a sanctioned scan or test on the test schedule, an automation the Knowledge Base records.
+* **Benign:** a business operation, a misconfiguration or an authorized test produced the telemetry: a change an approved ticket or maintenance record names for the entity, a sanctioned scan or test on the test schedule, an automation the Knowledge Base records.
 
 ## Validation queries
 

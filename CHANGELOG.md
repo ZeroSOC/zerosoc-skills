@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.7.0 (2026-12-12) — conforms to zerosoc-framework@0f83c93
+## v0.7.0 (2026-12-12) — conforms to zerosoc-framework@304fd86
 
 Investigation and response playbooks are two sets, and every triage check is written once. Breaking for
 an implementation: the playbook paths and the selector's sections change.
@@ -35,8 +35,7 @@ an implementation: the playbook paths and the selector's sections change.
   maintenance window, explains nothing (triage step 7, investigation `rules/tag.md`).
 - **The Defender for Business binding answers the seven data sources the triage playbooks added**, all
   unavailable.
-- **Framework pin to `0f83c93`** (#144, #146, #147); the references are regenerated.
-  <!-- pin moves to the same-device merge before release -->
+- **Framework pin to `304fd86`** (#144, #146, #147, #148); the references are regenerated.
 
 **For an implementation.** Read playbooks from `02-Investigation/` and `03-Response/`; ask the selector
 for a response playbook with `--response` and treat exit 2 as "common actions only"; stop asking for the
