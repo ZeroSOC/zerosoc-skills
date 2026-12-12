@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Coverage stays on the activity it explains. No script interface changes.
+
+- **An entity is named by its own identifiers.** A process or a file carries the account it ran as, and
+  `coverage.py` read that account as one of its names: a Benign observation about a process hash
+  covered every alert citing the user, on every host. An account now names a user only.
+- **An observation about one device covers nothing on another**, at both gates (`triage_decide.py`,
+  `resolve.py`). Where either side names no device, coverage is read as before.
+
 ## v0.6.3 (2026-12-04) — conforms to zerosoc-framework@1940cf8
 
 What a Benign observation shows is the executor's reading, and a confirmation of the alert is

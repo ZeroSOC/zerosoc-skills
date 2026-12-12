@@ -9,6 +9,8 @@ what is read off the evidence, not chosen: "about" (and "artifact") name the ent
 observation rests on, by any value the evidence inventory holds for them, and it covers every alert
 whose evidence cites one of them, and every Malicious observation that names one of them, besides what
 its "covers" names. It leaves one out only through "not_covering", with a reason.
+An observation about one device covers nothing on another: a reading of one host explains no activity on
+another, whatever file or account the two share.
 
 triage_decide.py and resolve.py read this module from their own scripts/ directory, where
 tools/build_references.py copies it, so the two gates apply one rule.
@@ -18,6 +20,9 @@ W = {"Low": 1, "Medium": 2, "High": 3}
 
 NAMES = ("name", "value", "sha256", "sha1", "md5", "upn", "account", "address")
 """The values an inventory entity can be named by in an observation's "about"."""
+
+USER_NAMES = ("upn", "account")
+"""What names a user. A process or a file carries them too, naming the user it ran as, and is not named by them."""
 
 PREFIXES = ("sha256:", "sha1:", "md5:", "hash:", "file:", "process:", "device:", "host:", "user:", "account:",
             "upn:", "ip:", "url:", "mailbox:")
@@ -31,12 +36,17 @@ def named(value):
     return value[len(prefix):].strip()
 
 
+def own_names(entity):
+    """The fields that name the entity itself."""
+    return [f for f in NAMES if f not in USER_NAMES or entity.get("type") in ("user", "account")]
+
+
 def alerts_citing(entities):
     """Each value an entity of the inventory is named by -> the alerts whose evidence cites that entity."""
     out = {}
     for entity in entities or []:
         cited = {str(i) for i in entity.get("alert_ids") or []}
-        for field in NAMES:
+        for field in own_names(entity):
             if entity.get(field) not in (None, ""):
                 out.setdefault(named(entity[field]), set()).update(cited)
     return out
@@ -47,10 +57,33 @@ def aliases(entities):
     its hash is the same file named by its name."""
     out = {}
     for entity in entities or []:
-        values = {named(entity[f]) for f in NAMES if entity.get(f) not in (None, "")}
+        values = {named(entity[f]) for f in own_names(entity) if entity.get(f) not in (None, "")}
         for v in values:
             out.setdefault(v, set()).update(values)
     return out
+
+
+def devices_of(entities):
+    """Each value a device of the inventory is named by -> the values of every device it names (itself), and
+    each alert id -> the devices its evidence cites."""
+    named_as, on = {}, {}
+    for entity in entities or []:
+        if entity.get("type") != "device":
+            continue
+        values = {named(entity[f]) for f in own_names(entity) if entity.get(f) not in (None, "")}
+        for v in values:
+            named_as.setdefault(v, set()).update(values)
+        for alert in entity.get("alert_ids") or []:
+            on.setdefault(str(alert), set()).update(values)
+    return named_as, on
+
+
+def same_device(names, other, named_as):
+    """Whether two sets of names can be about the same activity: true unless each names a device and they
+    name no device in common."""
+    mine = set().union(*(named_as[v] for v in names if v in named_as)) if names else set()
+    theirs = set().union(*(named_as.get(v, {v}) for v in other)) if other else set()
+    return not mine or not theirs or bool(mine & theirs)
 
 
 def names_of(f, also=()):

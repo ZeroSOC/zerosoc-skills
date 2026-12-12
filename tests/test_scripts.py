@@ -385,6 +385,62 @@ def _investigated(*observations, entities=None):
     return ledger
 
 
+def _two_hosts(benign, malicious=()):
+    """One user on two hosts: a process on host-1 ran as the user, and host-2 raised an alert of its own
+    whose evidence cites the user and the same file."""
+    return {"alerts": [{"id": "A1", "type": "Malware / loader execution", "entity": "host-1", "confidence": "Medium"},
+                       {"id": "A2", "type": "Malware / loader execution", "entity": "host-2", "confidence": "Low"}],
+            "observations": [{"id": "O1", "side": "Malicious", "confidence": "Medium", "event_refs": ["A1"]},
+                             {"id": "O2", "side": "Malicious", "confidence": "Low", "event_refs": ["A2"]},
+                             *malicious, dict(benign, side="Benign", event_refs=["Q1"])],
+            "entities": [{"type": "device", "name": "host-1", "alert_ids": ["A1"]},
+                         {"type": "device", "name": "host-2", "alert_ids": ["A2"]},
+                         {"type": "user", "name": "ann", "upn": "ann@example.org", "alert_ids": ["A1", "A2"]},
+                         {"type": "process", "name": "cmd.exe", "sha256": "c" * 64, "upn": "ann@example.org",
+                          "account": "EXAMPLE\\ann", "alert_ids": ["A1"]},
+                         {"type": "file", "name": "tool.exe", "sha256": "f" * 64, "alert_ids": ["A1", "A2"]}]}
+
+
+class CoverageStaysOnItsActivity(unittest.TestCase):
+    """An entity is named by its own identifiers, and an observation about one device covers nothing on
+    another (Case 257: a reading of one server's process chain covered an alert on a third machine)."""
+
+    def test_a_process_is_not_named_by_the_account_it_ran_as(self):
+        r = triage.decide(_two_hosts({"id": "B1", "confidence": "High", "about": ["c" * 64]}))
+        self.assertEqual({c["alert"]: c["covered"] for c in r["coverage"]}, {"A1": True, "A2": False})
+        r = inv.resolve(_two_hosts({"id": "O3", "confidence": "High", "about": ["c" * 64]}))
+        self.assertEqual({c["observation"]: c["covering"] for c in r["coverage"]}, {"O1": ["O3"], "O2": []})
+
+    def test_a_user_is_still_named_by_its_account(self):
+        r = triage.decide(_two_hosts({"id": "B1", "confidence": "High", "about": ["ann@example.org"]}))
+        self.assertTrue(all(c["covered"] for c in r["coverage"]))
+
+    def test_a_reading_of_one_device_covers_no_alert_on_another(self):
+        about = ["host-1", "f" * 64]
+        r = triage.decide(_two_hosts({"id": "B1", "confidence": "High", "about": about, "covers": ["A2"]}))
+        self.assertEqual({c["alert"]: c["covered"] for c in r["coverage"]}, {"A1": True, "A2": False})
+        r = inv.resolve(_two_hosts({"id": "O3", "confidence": "High", "about": about}))
+        self.assertEqual({c["observation"]: c["covering"] for c in r["coverage"]}, {"O1": ["O3"], "O2": []})
+
+    def test_a_file_named_on_no_device_covers_it_wherever_it_is(self):
+        r = triage.decide(_two_hosts({"id": "B1", "confidence": "High", "about": ["tool.exe"]}))
+        self.assertTrue(all(c["covered"] for c in r["coverage"]))
+
+    def test_an_observation_naming_another_device_is_not_covered(self):
+        stray = {"id": "O4", "side": "Malicious", "confidence": "Medium", "about": ["host-2", "f" * 64],
+                 "event_refs": ["Q2"]}
+        r = inv.resolve(_two_hosts({"id": "O3", "confidence": "High", "about": ["host-1", "f" * 64]}, [stray]))
+        self.assertEqual({c["observation"]: c["covering"] for c in r["coverage"]}["O4"], [])
+
+    def test_three_hosts_one_user(self):
+        """Case 257's last investigation ledger: the reading of ENEA's process chain (O10) covered the alert on
+        ettore (O6) through the account every process ran as, and reached the C2 alert there (O8)."""
+        with open(os.path.join(FIXTURES, "ledger_three_hosts_one_user.json"), encoding="utf-8") as f:
+            r = inv.resolve(json.load(f))
+        covering = {c["observation"]: c["covering"] for c in r["coverage"]}
+        self.assertEqual((covering["O6"], covering["O8"]), ([], []))
+
+
 class InvestigationCoverageReadOffTheEvidence(unittest.TestCase):
     """§2.4 point 2: a Malicious observation is covered "as §1.5 covers an alert", by the Benign observations
     that cover it, read off the evidence as at triage, never by a mark the executor sets."""
