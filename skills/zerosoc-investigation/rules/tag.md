@@ -20,8 +20,7 @@ executor puts that language in its place; read as it is, it means the language o
   observation cites, or it shows
   the detection misfired, on activity that is not what its description says it fires on: record which
   in `condition`, `"benign"` or `"false_positive"`. The playbook's two lists of conditions are examples
-  of each. The absence of a record of authorization proves nothing either way. An answer that only
-  shows the alerted activity took place explains nothing: it confirms the alert, on the Malicious side.
+  of each. The absence of a record of authorization proves nothing either way.
 - A search for a record that approves, authorizes or sanctions the activity (an approval, a change,
   a role grant, a sanctioned test, an exception) that finds none is no information, whichever source
   answered it, an empty directory or sign-in search included: list it under `no_information_refs`,

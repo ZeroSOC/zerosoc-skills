@@ -40,8 +40,7 @@ executor puts that language in its place; read as it is, it means the language o
 - A Benign observation that explains an alert records what it shows in `condition`: `"benign"` when
   the activity is authorized by a statement it cites, `"false_positive"` when the detection misfired
   (the activity is not what its description says it is evidence of). The playbook's Benign and False
-  Positive conditions are examples of each. An observation that only shows the alerted activity took
-  place explains nothing: it confirms the alert, on the Malicious side.
+  Positive conditions are examples of each.
 - Do not decide; do not write the alerts themselves as observations, they are already the first
   Malicious observations, and an observation that says of one alert what its detection asserted
   restates it and is not evidence beyond it; so is a reading that says the evidence supports what the
