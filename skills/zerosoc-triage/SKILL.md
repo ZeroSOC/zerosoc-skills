@@ -3,7 +3,7 @@ name: zerosoc-triage
 description: Triage a security alert under the ZeroSOC Framework (Phase 2.a). Selects the domain triage playbook, enriches the entities, tags every observation Malicious or Benign with a confidence, applies the coverage rule to decide Close (False Positive, Benign, Duplicate) or Promote, and produces a conformant Triage Note plus the Triage to Investigation contract. Use when an alert, a detection, a user report or any suspected-incident intake needs a disposition.
 license: Apache-2.0
 metadata:
-  version: "0.7.0"
+  version: "0.7.1"
   framework: "zerosoc-framework@304fd86 (2026-12-12)"
   status: draft
   author: ZeroSOC
@@ -138,14 +138,14 @@ Read per alert: the playbook section the script prints.
    (Informational/Low → Low, Medium → Medium, High/Critical → High). Same type on the same entity counts
    once.
 6. **Enrich**, starting from what the detection already asserted rather than repeating it: a
-   family it named is looked up for its behaviour, not re-attributed, and a question it has already
-   answered is recorded with the detection as its source and asked again only where the decision turns on
+   question it has already answered is recorded with the detection as its source and asked again only where the decision turns on
    it and the answer can be checked independently. Ask the questions every Case shares that this one turns
    on (role, explanation on record, threat intelligence, process tree, originating process, source and
    target activity, baseline, prior Cases, campaign), then the domain's common checks and the alert type's
    numbered **Checks**; follow the *Enrich entities* links (the `99-Shared` sub-playbooks) and carry back
    their **Produces** outputs by name. **Egress rule**: only hashes and already-public IPs and domains leave the
-   environment; never files, full URLs or message bodies; detonation only in an isolated sandbox. A
+   environment; never files, full URLs or message bodies; a message and its links may be rendered in an
+   isolated sandbox, and a file is detonated only in Investigation. A
    provider the binding marks `tenant` is the organization's own system and may be asked about internal
    observables too. **Several providers of one class**: ask each about the observables it `accepts`; each
    answer is its own observation, naming its source, and one source's confidence score is that source's
@@ -155,17 +155,16 @@ Read per alert: the playbook section the script prints.
    consistent but common in normal operation). A result that bears on neither side is context, untagged.
    A Malicious observation records in `attacks` the techniques it shows; the Case's own stay empty until
    an Incident is confirmed.
-   List in the ledger each result that carried no information (a lookup that knows nothing of the
-   indicator, a search that finds no approval, a lookup not answered) under `no_information_refs`, and each
+   List in the ledger each result that carried no information (an address or domain no source holds a
+   record of, a search that finds no approval, a lookup not answered) under `no_information_refs`, and each
    check that covered the question and found nothing under `scoped_negative_refs`: the decision script gives
    the first no weight on either side, whatever was tagged on it, and reads the second like any result.
    Malicious activity is an attack, or an unauthorized action against the organization's assets; Benign
    activity is authorized, expected or acceptable, and it is acceptable when whoever is accountable for
    the asset, data or policy says so and the observation cites that statement.
    A `Benign (High)` observation is one that **explains** an alert: an approved exception, documented
-   change or authorized test that names this activity on this host at this time, a known-benign
-   recurrence with the same parameters. A record of another activity, or of none, explains nothing. A result that only shows the alerted activity took place confirms
-   the alert, on the Malicious side. Name in `about` the entities a Benign observation rests
+   change or authorized test that names this activity on this entity at this time, a known-benign
+   recurrence with the same parameters. A record of another activity, or of none, explains nothing. Name in `about` the entities a Benign observation rests
    on: it covers every alert citing them. An observation about one asset or one identity covers nothing on another of its kind. A prior Case's verdict is context, never a verdict: verify its
    reasoning applies to *this* Case. A campaign across many entities is one Case, at the campaign's severity.
 8. **Classify.** Validate or override the source `severity_id` from asset criticality, identity
@@ -234,10 +233,10 @@ Read per alert: the playbook section the script prints.
     and a Case closed there passes no further gate. Which of
     1 and 5 is the rule's, and `triage_decide.py` prints it: each covering Benign observation records in the
     ledger what it shows, `"condition": "benign"` for an authorization it cites, `"false_positive"` for
-    a detection that misfired (the playbook's two lists are examples of each), and the Case closes as
+    a detection that misfired (the playbook's False Positive conditions are examples of a misfire), and the Case closes as
     Benign when the covering observation of the highest confidence shows an authorization, as False
     Positive otherwise. A
-    Malicious observation resting on the alert records alone is set aside as a restatement of the alerts
+    Malicious observation that only repeats what one alert's detection asserted is set aside as a restatement of the alerts
     (`restated_alerts`) and never promotes by itself. On
     Promote: `verdict_id` stays 0, `status_id` stays In Progress and the Case carries the **Triage → Investigation contract**: `uid`,
     `status_id`, `severity_id`, `confidence_id`, `impact_id` when known, `start_time`, `observables`,

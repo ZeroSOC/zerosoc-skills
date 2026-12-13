@@ -30,7 +30,7 @@ executor puts that language in its place; read as it is, it means the language o
 - Say which queries ask for a record that approves, authorizes or sanctions the activity: finding
   none is no information, however the source answered.
 - Every query is discriminating and states both readings, so a negative result is evidence too (a
-  clean hash is a Benign observation, not silence). A query whose negative result says nothing is not
+  covered host showing no child process in the window is a Benign observation, not silence). A query whose negative result says nothing is not
   worth asking.
 - The playbook's queries are indicative: choose the applicable ones and add what this Case calls
   for. Name the capability class that can answer each one; do not write any tool's query language.

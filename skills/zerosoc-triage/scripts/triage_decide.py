@@ -40,7 +40,7 @@ of the ledger (its own id and the ids merged into it) says of that alert what it
 **restates** it, is set aside however it is tagged, and is reported under "restated_alerts". One that
 cites a check's result, an item of the alert's own evidence it read further, or two or more alerts it
 relates, stands beyond the alerts. "no_information_refs" are the results that carried no information (a
-lookup that knows nothing of the indicator, a search that finds no approval, a lookup not answered) and
+lookup that knows nothing of an address or domain, a search that finds no approval, a lookup not answered) and
 "scoped_negative_refs" the checks that covered the question and found nothing, which are cited like any
 other result. An observation is read without the first kind, on either side: one that rests on them
 alone carries no weight, Benign or Malicious, covers nothing and is reported under "no_information", and a

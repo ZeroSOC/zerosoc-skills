@@ -10,8 +10,9 @@ it, and does not restate it.
 executor puts that language in its place; read as it is, it means the language of the deployment.
 
 - Read what the detections assert before the checks: the techniques, the threat name and family,
-  what detected it, the source's description, and the remediation it already performed. Do not
-  re-derive by enquiry what the source already stated; the checks refine, test or contradict it.
+  what detected it, the source's description, and the remediation it already performed. Ask again
+  what the source already stated only where the decision turns on it and it can be checked
+  independently.
 - A remediation is what the source reports as one, in an entity's remediation state; a process that
   handles a download (scanning or marking it, as every download is) is not one.
 - A remediation the source performed is **not** an explanation of an alert: the behaviour happened
@@ -35,13 +36,12 @@ executor puts that language in its place; read as it is, it means the language o
 - Every observation cites the alert ids or the event references that ground it, and every claim in it is
   in what it cites: write what the cited items show, nothing they do not. An observation that cannot
   be grounded is not written.
-- An enrichment that returned nothing, an unknown verdict or an error is context, never a Benign
-  observation. A Benign (High) observation is one that **explains** an alert, on evidence in the results.
+- An address or domain no source holds a record of is context, and a lookup that could not run is a
+  visibility gap: neither is a Benign observation. A Benign (High) observation is one that **explains** an alert, on evidence in the results.
 - A Benign observation that explains an alert records what it shows in `condition`: `"benign"` when
   the activity is authorized by a statement it cites, `"false_positive"` when the detection misfired
-  (the activity is not what its description says it is evidence of). The playbook's Benign and False
-  Positive conditions are examples of each. An observation that only shows the alerted activity took
-  place explains nothing: it confirms the alert, on the Malicious side.
+  (the activity is not what its description says it is evidence of). The playbook's False Positive
+  conditions are examples of a misfire.
 - Do not decide; do not write the alerts themselves as observations, they are already the first
   Malicious observations, and an observation that says of one alert what its detection asserted
   restates it and is not evidence beyond it; so is a reading that says the evidence supports what the
