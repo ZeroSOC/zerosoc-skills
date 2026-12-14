@@ -10,7 +10,7 @@ required_data_sources:
   - Directory audit logs
 status: draft
 ---
-<!-- generated from zerosoc-framework@304fd867feb0 : 04-Playbooks/01-Triage/identity.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@9b7763370dea : 04-Playbooks/01-Triage/identity.md — do not edit; regenerate with tools/build_references.py -->
 
 # Identity Triage Playbook
 

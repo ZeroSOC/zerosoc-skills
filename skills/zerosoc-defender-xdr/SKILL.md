@@ -4,7 +4,7 @@ description: What Microsoft Defender XDR's records mean in ZeroSOC Framework ter
 license: Apache-2.0
 metadata:
   version: "0.7.2"
-  framework: "zerosoc-framework@304fd86 (2026-12-12)"
+  framework: "zerosoc-framework@9b77633 (2026-12-14)"
   status: draft
   author: ZeroSOC
 ---

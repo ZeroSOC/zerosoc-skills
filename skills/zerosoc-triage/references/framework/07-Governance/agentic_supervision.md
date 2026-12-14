@@ -5,7 +5,7 @@ status: draft
 last_updated: 2026-12-02
 license: Apache-2.0
 ---
-<!-- generated from zerosoc-framework@304fd867feb0 : 07-Governance/agentic_supervision.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@9b7763370dea : 07-Governance/agentic_supervision.md — do not edit; regenerate with tools/build_references.py -->
 
 # Agentic Supervision Process
 
