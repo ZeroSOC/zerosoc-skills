@@ -3,15 +3,17 @@
 
   alert_types.py alerts.json [--json]
 
-The same alert type on the same entity counts once. The executor chooses
+The same alert type on the same entity counts once, and so do the alerts the source holds as one (its
+update of an alert, which may not name the entity yet). The executor chooses
 each alert's type from the Alert Catalogs of the triage playbooks (select_playbook.py --catalogs), by
 what the detection fires on: its description, its evidence, its techniques and what detected it. The
 title is the source's name for the detection and decides nothing. This script checks each choice
-against the framework's alert types and collapses the same type on the same entity to the strongest
-alert, listing what it merged.
+against the framework's alert types and collapses each of these to the strongest alert, listing what it
+merged; the collapsed alert keeps the entity one of them names.
 
 alerts.json: a list of {"id", "title", "entity", "alert_type"?, "no_type_reason"?, "severity"?,
-"confidence"?, "threat_family"?, "technique"?, "detector_id"?}. "alert_type" is a row of the framework's alert types;
+"confidence"?, "threat_family"?, "technique"?, "detector_id"?, "source_alert"?}. "source_alert" is the
+source's own id of the alert it belongs to: the alerts sharing one are one alert. "alert_type" is a row of the framework's alert types;
 an alert no row fits carries "no_type_reason" in its place, keeps its title as its type, and is
 flagged "unmapped" with that reason: the taxonomy is not bent to cover what it does not describe (a
 source's correlation, attribution or containment record states a conclusion, not a behaviour). An
@@ -72,29 +74,40 @@ def typed(alert, known):
            "confidence": alert_confidence(alert), "source_title": title, "unmapped": not chosen}
     if not chosen:
         out["unmapped_reason"] = reason
-    for key in ("severity", "technique", "detector_id"):
+    for key in ("severity", "technique", "detector_id", "source_alert"):
         if alert.get(key):
             out[key] = alert[key]
     return out
 
 
 def build_alerts(alerts, known):
-    """Typed alerts, same type on the same entity collapsed to the strongest, in first-seen order."""
-    best, order = {}, []
+    """Typed alerts, in first-seen order, each set of one alert collapsed to the strongest: the same type on
+    the same entity, or the same "source_alert"."""
+    groups, keys = [], {}
     for alert in alerts:
         c = typed(alert, known)
-        key = (c["type"].strip().lower(), str(c["entity"]).strip().lower())
-        if key not in best:
-            best[key] = dict(c, merged_ids=[c["id"]])
-            order.append(key)
-            continue
-        kept = best[key]
-        merged = kept["merged_ids"] + [c["id"]]
-        if W[c["confidence"]] > W[kept["confidence"]]:
-            kept = dict(c)
-        kept["merged_ids"] = merged
-        best[key] = kept
-    return [best[k] for k in order]
+        own = [("type", c["type"].strip().lower(), str(c["entity"]).strip().lower())]
+        if str(alert.get("source_alert") or "").strip():
+            own.append(("source", str(alert["source_alert"]).strip().lower()))
+        found = sorted({keys[k] for k in own if k in keys})
+        if not found:
+            groups.append([c])
+            n = len(groups) - 1
+        else:
+            n = found[0]
+            for other in found[1:]:  # an alert joining two sets makes them one
+                groups[n] += groups[other]
+                groups[other] = []
+                keys.update({k: n for k, g in keys.items() if g == other})
+            groups[n].append(c)
+        keys.update({k: n for k in own})
+    out = []
+    for group in filter(None, groups):
+        kept = dict(max(group, key=lambda x: W[x["confidence"]]))  # the first of the strongest
+        kept["entity"] = kept["entity"] or next((x["entity"] for x in group if x["entity"]), "")
+        kept["merged_ids"] = [x["id"] for x in group]
+        out.append(kept)
+    return out
 
 
 def main():

@@ -3,7 +3,7 @@ name: zerosoc-investigation
 description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b). Selects the investigation playbook by candidate Incident Category, verifies or retracts the triage observations, runs discriminating validation queries tagged Malicious or Benign with a confidence, resolves the verdict by score and coverage, tells an Incident from a near miss by whether the activity reached the environment, and produces the Investigation Note plus the Investigation to Response contract or the closure verdict. Use for a Case promoted at triage or opened by threat hunting.
 license: Apache-2.0
 metadata:
-  version: "0.7.2"
+  version: "0.7.3"
   framework: "zerosoc-framework@9b77633 (2026-12-14)"
   status: draft
   author: ZeroSOC
@@ -88,7 +88,8 @@ per Case: the playbook the script prints.
    type, read off the [Alert Type taxonomy](references/framework/02-Taxonomy/alert_types.md) for what its
    detection fires on (its description, evidence, techniques and detector; the title decides nothing), or a
    `no_type_reason` where no type describes it, and add them with
-   `python3 scripts/alert_types.py alerts.json --json`, whose entries are ready-made Malicious observations.
+   `python3 scripts/alert_types.py alerts.json --json` (with each alert's `source_alert`, as at triage), whose
+   entries are ready-made Malicious observations.
 3. **Choose the Incident Category and select the playbook.** Triage's candidates are where you start, and
    the category is decided by the adversary's **objective and impact**, read in
    [incident_categories.md](references/framework/02-Taxonomy/incident_categories.md) against what the

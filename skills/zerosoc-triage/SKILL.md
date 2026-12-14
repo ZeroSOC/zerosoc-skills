@@ -3,7 +3,7 @@ name: zerosoc-triage
 description: Triage a security alert under the ZeroSOC Framework (Phase 2.a). Selects the domain triage playbook, enriches the entities, tags every observation Malicious or Benign with a confidence, applies the coverage rule to decide Close (False Positive, Benign, Duplicate) or Promote, and produces a conformant Triage Note plus the Triage to Investigation contract. Use when an alert, a detection, a user report or any suspected-incident intake needs a disposition.
 license: Apache-2.0
 metadata:
-  version: "0.7.2"
+  version: "0.7.3"
   framework: "zerosoc-framework@9b77633 (2026-12-14)"
   status: draft
   author: ZeroSOC
@@ -129,8 +129,9 @@ Read per alert: the playbook section the script prints.
 5. **Start the ledger.** Create `ledger.json` (format in `scripts/triage_decide.py`) with the
    `evidence_inventory` object of step 2 and the `detection_metadata` of step 3. Build the alerts with
    `python3 scripts/alert_types.py alerts.json --json`, each alert carrying the `alert_type` or the
-   `no_type_reason` of step 4: it refuses a type the taxonomy does not hold, and collapses the same type on
-   the same entity to the strongest alert, so the rule below counts it once; an alert no type describes
+   `no_type_reason` of step 4, and the `source_alert` the source holds it under: it refuses a type the
+   taxonomy does not hold, and collapses the same type on the same entity, and the alerts sharing a
+   `source_alert`, to the strongest alert, so the rule below counts it once; an alert no type describes
    keeps its title as its type. `python3 scripts/source_profile.py --bindings zerosoc.capabilities.json --json`
    prints the ledger's `source_profile` object and the source's entry for the Case's `provenance.products`:
    a **local override** of the shipped profile is recorded there and named in the Note's Provenance. Each independent

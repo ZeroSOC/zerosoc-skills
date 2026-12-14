@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.7.3 (2026-12-14)
+
+- **An update of an alert counts as that alert, at both gates** (`alert_types.py`, `resolve.py`, triage
+  step 5, investigation step 2). A source may hand over its later update of an alert as an alert of its own,
+  and one whose record is not read yet names no entity, so "the same type on the same entity counts once"
+  missed it and the alert counted twice. Each alert can now carry `source_alert`, the source's own id of
+  the alert it belongs to: the alerts sharing one collapse to the strongest, which keeps the entity one of
+  them names, and an update typed after triage counts once with its alert in the investigation. An alert
+  naming no entity and no `source_alert` is not joined to another. The Defender XDR profile names
+  `providerAlertId` as that id. The field is optional; an implementation that does not send it counts as
+  before.
+
 ## v0.7.2 (2026-12-14)
 
 An approved exception that matched now explains its alerts and what rests only on them. New, optional

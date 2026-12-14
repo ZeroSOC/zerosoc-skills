@@ -80,7 +80,7 @@ independent ones at Medium or High cover it; with none, the highest on the Benig
 Malicious observations lower it one level. A ledger with no "entities" reads the whole Benign side as the
 explanation, raised for two or more independent Benign observations at Medium or High. Observations
 that share an "artifact" on the same side count once, and so do alert observations of the same "alert_type"
-on the same "entity".
+on the same "entity", and those of one alert of the source ("source_alert", from alert_types.py).
 No clock closes a Case. When neither side is proven, the outcome is "Neither proven" while the
 executor still has a discriminating query it can run. "no_query_left" says it has none, and
 "budget_exhausted" that the Case's budget allows none: the rule is then applied to the evidence at hand,
@@ -185,13 +185,17 @@ def techniques(ledger, standing):
     return {"shown": shown, "recorded": recorded, "untraced": untraced}
 
 
-def _once_key(f):
-    """What makes two observations the same observation: one alert type on one entity, or one artifact."""
+def _once_keys(f):
+    """What makes two observations the same observation: one alert type on one entity, one alert of the
+    source ("source_alert"), or one artifact."""
+    keys = []
     if f.get("alert_type") and f.get("entity"):
-        return (f["side"], "alert", str(f["alert_type"]).strip().lower(), str(f["entity"]).strip().lower())
-    if f.get("artifact"):
-        return (f["side"], "artifact", f["artifact"])
-    return None
+        keys.append((f["side"], "alert", str(f["alert_type"]).strip().lower(), str(f["entity"]).strip().lower()))
+    if f.get("alert_type") and str(f.get("source_alert") or "").strip():
+        keys.append((f["side"], "source", str(f["source_alert"]).strip().lower()))
+    if not keys and f.get("artifact"):
+        keys.append((f["side"], "artifact", f["artifact"]))
+    return keys
 
 
 def dedupe(observations, folded=None):
@@ -199,15 +203,19 @@ def dedupe(observations, folded=None):
     given, is filled with each observation set aside and the one it counts as."""
     seen, out = {}, []
     for f in observations:
-        key = _once_key(f)
-        if key and key in seen:
-            if W[f["confidence"]] > W[seen[key]["confidence"]]:
-                seen[key].update(confidence=f["confidence"])
+        keys = _once_keys(f)
+        held = next((seen[k] for k in keys if k in seen), None)
+        if held is not None:
+            if W[f["confidence"]] > W[held["confidence"]]:
+                held.update(confidence=f["confidence"])
+            if not held.get("entity") and f.get("entity"):
+                held.update(entity=f["entity"])  # the one that names it keeps the entity
             if folded is not None:
-                folded[f["id"]] = seen[key]["id"]
+                folded[f["id"]] = held["id"]
+            seen.update({k: held for k in keys})
             continue
         g = dict(f); out.append(g)
-        if key: seen[key] = g
+        seen.update({k: g for k in keys})
     return out
 
 

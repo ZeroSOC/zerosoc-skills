@@ -709,7 +709,7 @@
     },
     {
       "path": "alerts[].providerAlertId",
-      "ignored": "the workload's own id for the alert, before Defender gave it one. The Case cites the alert by the id Defender publishes, which is what a reader can open"
+      "ignored": "the workload's own id for the alert, before Defender gave it one. The Case cites the alert by the id Defender publishes, which is what a reader can open; the alerts sharing this id are one alert, so it is their source_alert for alert_types.py"
     },
     {
       "path": "alerts[].incidentId",

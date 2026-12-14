@@ -887,6 +887,47 @@ class AlertTypeChoice(unittest.TestCase):
         # the triage rule sees the same thing it would after its own dedup
         self.assertEqual(len(triage.dedupe_alerts(out)), 2)
 
+    DLP = "DLP violation (regulated data)"
+
+    def _update(self, entity=""):
+        """A source alert and its later update, which does not name the user until its record is read."""
+        return [{"id": "S1", "title": "DLP policy match", "entity": "anna@example.org", "severity": "Medium",
+                 "alert_type": self.DLP, "source_alert": "S1"},
+                {"id": "S1/u2", "title": "DLP policy match", "entity": entity, "severity": "Medium",
+                 "alert_type": self.DLP, "source_alert": "S1"}]
+
+    def test_an_update_of_an_alert_is_that_alert(self):
+        out = alert_types.build_alerts(self._update(), self.known)
+        self.assertEqual([(a["id"], a["entity"], a["merged_ids"]) for a in out],
+                         [("S1", "anna@example.org", ["S1", "S1/u2"])])
+        # the one naming no entity may be the strongest: the collapsed alert keeps the entity named
+        first, update = self._update()
+        out = alert_types.build_alerts([dict(update, severity="High"), first], self.known)
+        self.assertEqual([(a["id"], a["entity"], a["confidence"]) for a in out], [("S1/u2", "anna@example.org", "High")])
+
+    def test_an_alert_naming_no_entity_is_not_guessed_into_another(self):
+        alerts = [{k: v for k, v in a.items() if k != "source_alert"} for a in self._update()]
+        self.assertEqual(len(alert_types.build_alerts(alerts, self.known)), 2)
+
+    def test_a_source_alert_joins_two_sets_into_one(self):
+        alerts = [{"id": "A1", "title": "t", "entity": "h1", "severity": "Low", "alert_type": self.DLP, "source_alert": "X"},
+                  {"id": "A2", "title": "t", "entity": "h2", "severity": "Low", "alert_type": self.DLP, "source_alert": "Y"},
+                  {"id": "A3", "title": "t", "entity": "h2", "severity": "Low", "alert_type": self.DLP, "source_alert": "X"}]
+        self.assertEqual([a["merged_ids"] for a in alert_types.build_alerts(alerts, self.known)], [["A1", "A2", "A3"]])
+
+    def test_triage_counts_an_update_once(self):
+        built = alert_types.build_alerts(self._update(), self.known)
+        ledger = {"alerts": built, "observations": []}
+        r = triage.decide(ledger)
+        self.assertEqual(r["alerts_considered"], ["S1"])
+
+    def test_an_update_typed_after_triage_counts_once_in_the_investigation(self):
+        first, update = self._update()
+        seeded = alert_types.build_alerts([first], self.known) + alert_types.build_alerts([update], self.known)
+        observations = [dict(a, id=f"O{n}") for n, a in enumerate(seeded, 1)]
+        r = inv.resolve({"observations": observations})
+        self.assertEqual(r["malicious_score"], 2, "one Medium alert, once")
+
     def test_levels_are_case_insensitive_and_a_missing_entity_is_empty(self):
         m = alert_types.typed({"id": "x", "title": "t", "confidence": "high", "entity": None,
                                "no_type_reason": "r"}, self.known)
