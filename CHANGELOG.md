@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.7.1 (2026-12-13) — conforms to zerosoc-framework@304fd86
+
+Sentences zerosoc-framework@304fd86 had removed or narrowed, which the skills still carried.
+
+- **A result that only shows the alerted activity took place no longer "confirms the alert, on the
+  Malicious side"** (triage step 7, `checks.md`, `tag.md`). The process tree, source and target readings
+  tag what the activity did.
+- **The playbooks list False Positive conditions only**: they are examples of a misfire. The skills
+  still referred to a Benign list.
+- **An address or domain no source holds a record of is no information**; a file hash no source has
+  seen is `Malicious (Low)`, as the threat-intelligence check reads it. A lookup that could not run is a
+  visibility gap.
+- **A record explains when it names this activity on this entity at this time**, at both gates.
+- **A restatement is an observation that only repeats what one alert's detection asserted.** The text
+  said "resting on the alert records alone"; `triage_decide.py` already applied the framework's rule.
+- **What the detection asserted is asked again where the decision turns on it** and can be checked
+  independently. A message and its links may be rendered in a sandbox at triage; a file is detonated
+  in Investigation.
+
 ## v0.7.0 (2026-12-12) — conforms to zerosoc-framework@304fd86
 
 Investigation and response playbooks are two sets, and every triage check is written once. Breaking for

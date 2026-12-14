@@ -2,7 +2,7 @@
 """What carries no information, for the decision scripts of both gates. Standard library only.
 
 A result that yields no information carries neither side. A lookup that knows
-nothing of the indicator, a search that finds no approval and a lookup that was not answered learned
+nothing of an address or domain, a search that finds no approval and a lookup that was not answered learned
 nothing; a check that covered the question and found nothing, such as no child process on a covered host
 in the window, learned something and is a real observation, a scoped negative.
 

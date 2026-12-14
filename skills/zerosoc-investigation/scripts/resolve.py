@@ -42,7 +42,7 @@ confidence): a Malicious observation that cites one alert and nothing else count
 is tagged — once, never above the alert's own confidence, in the score as in the proof — and Malicious is
 proven at 3 only when an alert's own confidence is High or a Malicious observation stands beyond the alerts. A ledger that names no alerts is resolved by the score alone, and says so.
 "no_information_refs" are the references whose result carried no information: a lookup that knows nothing
-of the indicator, a search that finds no approval, a query that was not answered. "scoped_negative_refs" are
+of an address or domain, a search that finds no approval, a query that was not answered. "scoped_negative_refs" are
 the references whose query covered the question and found nothing, such as no child process on a covered
 host in the window: something was learned, so they are cited like any other result. An observation
 is read without the first kind, on either side, and one resting on them alone carries no weight
