@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.8.0 (2026-12-14)
+## v0.7.2 (2026-12-14)
 
 An approved exception that matched now explains its alerts and what rests only on them. New, optional
 fields in the decision inputs; an implementation that does not send them decides as before.
