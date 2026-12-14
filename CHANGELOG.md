@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.8.0 (2026-12-14)
+
+An approved exception that matched now explains its alerts and what rests only on them. New, optional
+fields in the decision inputs; an implementation that does not send them decides as before.
+
+- **An approved exception covers what rests only on the alerts it matched and on their own evidence**
+  (`triage_decide.py`, `resolve.py`, triage step 7). An observation reporting it carries the reference it
+  cites in `exception` and the alerts it matched in `covers`. A Malicious observation whose evidence is
+  only those alerts and the evidence items no other alert cites counts as those alerts, so a closer
+  reading of an excepted alert's own evidence no longer keeps the Case open. The executor's exclusions
+  (`not_covering`) do not narrow an exception's coverage.
+- **An entity names the evidence item it is cited by** (`ref`), so the scripts can tell which evidence
+  belongs to which alert.
+
 ## v0.7.1 (2026-12-13) — conforms to zerosoc-framework@304fd86
 
 Sentences zerosoc-framework@304fd86 had removed or narrowed, which the skills still carried.
