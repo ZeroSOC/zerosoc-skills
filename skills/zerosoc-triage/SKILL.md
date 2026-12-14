@@ -164,7 +164,8 @@ Read per alert: the playbook section the script prints.
    the asset, data or policy says so and the observation cites that statement.
    A `Benign (High)` observation is one that **explains** an alert: an approved exception, documented
    change or authorized test that names this activity on this entity at this time, a known-benign
-   recurrence with the same parameters. A record of another activity, or of none, explains nothing. Name in `about` the entities a Benign observation rests
+   recurrence with the same parameters. A record of another activity, or of none, explains nothing. An approved exception that matched is
+   written with its reference in `exception` and the alerts it matched in `covers`: it explains them and what rests only on them and their own evidence. Name in `about` the entities a Benign observation rests
    on: it covers every alert citing them. An observation about one asset or one identity covers nothing on another of its kind. A prior Case's verdict is context, never a verdict: verify its
    reasoning applies to *this* Case. A campaign across many entities is one Case, at the campaign's severity.
 8. **Classify.** Validate or override the source `severity_id` from asset criticality, identity

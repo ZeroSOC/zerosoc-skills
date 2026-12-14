@@ -15,11 +15,11 @@ Ledger (JSON):
   "observations": [{"id": "O1", "alert": "DF-1"|absent, "desc": "...", "side": "Malicious"|"Benign"|null, "confidence": "Low|Medium|High",
                 "about": ["<entity name or hash>"], "covers": ["DF-1"],
                 "not_covering": [{"alert": "DF-2", "reason": "..."}],
-                "condition": "false_positive"|"benign"|null, "artifact": "hash:...",
+                "condition": "false_positive"|"benign"|null, "artifact": "hash:...", "exception": "EXC-0001@v2"|absent,
                 "retracted": false, "event_refs": ["<event id or link>"], "first_seen": "2026-09-14T14:55:41Z",
                 "timeline": false, "attacks": ["T1053.005"]}],
   "evidence_inventory": {"extracted": 31, "source_count": 31, "source_count_basis": "source", "complete": true},
-  "entities": [{"type": "file", "name": "...", "sha256": "...", "alert_ids": ["DF-1"], ...}],
+  "entities": [{"type": "file", "name": "...", "sha256": "...", "alert_ids": ["DF-1"], "ref": "EVI-1"|absent, ...}],
                                  the inventory's entities, as scripts/evidence_inventory.py --json lists them
   "no_information_refs": ["<event id>"], "scoped_negative_refs": ["<event id>"],
   "visibility_gaps": [{"data_source": "...", "check_prevented": "..."}],
@@ -64,6 +64,10 @@ the entities of "entities" it rests on, by any value the inventory holds for the
 name; case and a type prefix such as "sha256:" aside), and it covers every alert citing one of them, besides
 any alert "covers" names, and none on an asset or an identity it is not about. An alert it does not explain is left out only
 through "not_covering" with a reason.
+An observation reporting an approved exception that matched carries "exception", the reference it cites,
+and "covers" the alerts it matched. It covers them whatever "not_covering" says, and a Malicious observation
+resting only on them and on evidence items ("ref" of an entity) no other alert cites counts as those alerts:
+it is not beyond them, and is reported under "excepted".
 An observation naming neither entity nor alert covers none. A ledger with no "entities", written before them,
 reads one naming no alert as covering every alert. "coverage_note" reports each of these readings.
 Prints the decision, the coverage per alert, the confidence leaving triage and the verdict to record.
@@ -81,7 +85,8 @@ try:
 except ImportError:
     decision_notes = neutralized = techniques_of = None
 from confidence import LEVELS, W, alert_confidence  # the shared confidence derivation
-from coverage import alerts_citing as citing_of, cited, covered as is_covered, explained_at, named, same_scope, scopes_of  # one coverage rule at both gates
+from coverage import (alerts_citing as citing_of, cited, covered as is_covered, exception_scope, explained_at, named,  # one coverage rule at both gates
+                      rests_on, same_scope, scopes_of)
 
 
 def _key(a):
@@ -173,6 +178,10 @@ def covered_alerts(b, ledger, citing, groups, notes):
     mine = {_named(v) for v in [*(b.get("about") or []), b.get("artifact")] if v}
     named = {a for a in named if same_scope(mine, cited(scopes, [a]), scopes)}
     excluded = set()
+    if b.get("exception"):  # what an approved exception matched is not narrowed by an exclusion
+        if b.get("not_covering"):
+            notes.append(f"{b['id']} reports the approved exception {b['exception']}: its exclusions are ignored")
+        return named, excluded
     for exclusion in b.get("not_covering") or []:
         alert = exclusion.get("alert") if isinstance(exclusion, dict) else exclusion
         reason = exclusion.get("reason") if isinstance(exclusion, dict) else None
@@ -196,8 +205,12 @@ def _decide(ledger):
     empty, empty_note = no_information.refs(ledger)
     weightless = [f for f in active if no_information.carries_nothing(f, empty)]
     restated = [f for f in active if f["side"] == "Malicious" and f not in weightless and restates_alerts(f, ids, empty)]
-    mal = [f for f in active if f["side"] == "Malicious" and f not in restated and f not in weightless]
     ben = [f for f in active if f["side"] == "Benign" and f not in weightless]
+    # what rests only on alerts an approved exception matched, and on their own evidence, counts as them
+    scopes_exc = [s for s in (exception_scope(b, ids, ledger.get("entities")) for b in ben) if s]
+    excepted = [f for f in active if f["side"] == "Malicious" and f not in restated and f not in weightless
+                and any(rests_on(no_information.informative(f, empty), s) for s in scopes_exc)]
+    mal = [f for f in active if f["side"] == "Malicious" and f not in restated and f not in weightless and f not in excepted]
     coverage, notes = [], []
     citing, groups = alerts_citing(ledger), alert_groups(ledger)
     reach = {b["id"]: covered_alerts(b, ledger, citing, groups, notes) for b in ben}
@@ -218,6 +231,7 @@ def _decide(ledger):
     close_ok = not mal and all_covered
     result = {"case_uid": ledger.get("case_uid"), "alerts_considered": [a["id"] for a in alerts], "coverage": coverage,
               "malicious_beyond_alerts": [f["id"] for f in mal], "restated_alerts": [f["id"] for f in restated],
+              "excepted": [f["id"] for f in excepted],
               "no_information": [f["id"] for f in weightless],
               "benign_observations": [f["id"] for f in ben]}
     if empty_note:
