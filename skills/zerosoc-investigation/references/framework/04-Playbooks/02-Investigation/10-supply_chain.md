@@ -21,7 +21,7 @@ required_data_sources:
   - Cloud & remote-access audit for vendor/MSP accounts
 status: draft
 ---
-<!-- generated from zerosoc-framework@304fd867feb0 : 04-Playbooks/02-Investigation/10-supply_chain.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@9b7763370dea : 04-Playbooks/02-Investigation/10-supply_chain.md — do not edit; regenerate with tools/build_references.py -->
 
 # 10-Supply-Chain Compromise Investigation
 

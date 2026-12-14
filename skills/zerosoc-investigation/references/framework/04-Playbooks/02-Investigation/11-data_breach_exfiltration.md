@@ -21,7 +21,7 @@ required_data_sources:
   - EDR
 status: draft
 ---
-<!-- generated from zerosoc-framework@304fd867feb0 : 04-Playbooks/02-Investigation/11-data_breach_exfiltration.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@9b7763370dea : 04-Playbooks/02-Investigation/11-data_breach_exfiltration.md — do not edit; regenerate with tools/build_references.py -->
 
 # 11-Data Breach / Exfiltration Investigation
 

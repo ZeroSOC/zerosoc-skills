@@ -5,7 +5,7 @@ status: development
 last_updated: 2026-12-12
 license: Apache-2.0
 ---
-<!-- generated from zerosoc-framework@304fd867feb0 : 01-Foundation/definitions.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@9b7763370dea : 01-Foundation/definitions.md — do not edit; regenerate with tools/build_references.py -->
 
 # Standard SecOps Definitions
 
