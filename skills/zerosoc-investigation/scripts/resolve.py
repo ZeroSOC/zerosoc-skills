@@ -10,7 +10,7 @@ Ledger (JSON):
   "incident_category": "IC-02",
   "alerts": [{"id": "<alert id>", "confidence": "Low|Medium|High", "ids": ["<merged source alert ids>"]}],
   "observations": [{"id": "O1", "desc": "...", "side": "Malicious"|"Benign"|null, "confidence": "Low|Medium|High",
-                "condition": "false_positive"|"benign"|null,
+                "condition": "false_positive"|"benign"|null, "exception": "EXC-0001@v2"|absent,
                 "at": "2026-09-14T15:03:10Z", "artifact": "hash:...", "alert_type": "...", "entity": "...",
                 "about": ["<entity name or hash>"], "covers": ["DF-1", "O3"],
                 "not_covering": [{"observation": "O5", "reason": "..."}],
@@ -23,7 +23,7 @@ Ledger (JSON):
             "desc": "..."},
                                 what each observation shows of the activity reaching the environment
   "evidence_inventory": {"extracted": 31, "source_count": 31, "complete": true},
-  "entities": [{"type": "file", "name": "...", "sha256": "...", "alert_ids": ["DF-1"], ...}],
+  "entities": [{"type": "file", "name": "...", "sha256": "...", "alert_ids": ["DF-1"], "ref": "EVI-1"|absent, ...}],
                                 the inventory's entities, as scripts/evidence_inventory.py --json lists them
   "detection_metadata": {...},  what the detections asserted, carried from triage and refreshed at
                                 this gate: the remediation state as it now stands, and the disposition of
@@ -61,7 +61,9 @@ them. Coverage is read off the evidence
 (coverage.py): a Benign observation covers a Malicious one that is, or restates, an alert whose evidence
 cites an entity the Benign one is "about" (or rests on as its "artifact"), one that names such an entity
 itself in "about", "artifact" or "entity", and one its "covers" names by the observation's id or its
-alert's; it leaves one out only through "not_covering" with a reason. An entity is named by any value
+alert's; it leaves one out only through "not_covering" with a reason. One reporting an approved exception
+("exception") covers the alerts its "covers" names and every Malicious observation resting only on them and
+on evidence items ("ref" of an entity) no other alert cites, whatever "not_covering" says. An entity is named by any value
 "entities" holds for it (an account names a user, never the process that ran as it). A Benign observation
 about one asset or one identity covers nothing on another of its kind. A High one is covered only by a covering Benign observation at High, a Medium or
 Low one by covering Benign weights that add up to more than its own. "coverage" gives, for each Malicious
@@ -145,7 +147,8 @@ try:
 except ImportError:
     decision_notes = neutralized = techniques_of = None
 
-from coverage import W, aliases, alerts_citing, cited as cited_by, covered as is_covered, exclusions, explained_at, names_of, same_scope, scopes_of  # one rule at both gates
+from coverage import (W, aliases, alerts_citing, cited as cited_by, covered as is_covered, exception_scope, exclusions,  # one rule at both gates
+                      explained_at, names_of, rests_on, same_scope, scopes_of)
 
 LEVELS = ["Low", "Medium", "High"]
 
@@ -444,7 +447,12 @@ def links(active, ledger, empty, folded, notes):
     for b in ben:
         names = expand(names_of(b))
         cited = set().union(*(citing.get(v, set()) for v in names)) if names else set()
-        reach[b["id"]] = (names, cited | {str(x) for x in b.get("covers") or []}, exclusions(b, notes))
+        excluded = exclusions(b, notes)
+        if b.get("exception") and excluded:  # what an approved exception matched is not narrowed
+            notes.append(f"{b['id']} reports the approved exception {b['exception']}: its exclusions are ignored")
+            excluded = set()
+        reach[b["id"]] = (names, cited | {str(x) for x in b.get("covers") or []}, excluded)
+    excepting = {b["id"]: s for b in ben if (s := exception_scope(b, owner, entities))}
     out = {}
     for m in active:
         if m["side"] != "Malicious":
@@ -455,8 +463,10 @@ def links(active, ledger, empty, folded, notes):
         names = expand(names_of(m, ("entity",)))
         # an observation about one asset or one identity covers nothing on another
         scope = cited_by(scopes, ids) | names
+        refs = no_information.informative(m, empty)
         covering = [b for b in ben if not ids & reach[b["id"]][2]
-                    and (ids & reach[b["id"]][1] or names & reach[b["id"]][0])
+                    and (ids & reach[b["id"]][1] or names & reach[b["id"]][0]
+                         or (b["id"] in excepting and rests_on(refs, excepting[b["id"]])))
                     and same_scope(reach[b["id"]][0], scope, scopes)]
         ok, rule = is_covered(m["confidence"], covering)
         out[m["id"]] = {"observation": m["id"], "confidence": m["confidence"], "covered": ok,

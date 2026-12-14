@@ -12,6 +12,9 @@ its "covers" names. It leaves one out only through "not_covering", with a reason
 An observation about one asset or one identity covers nothing on another of its kind: a reading of one
 host explains no activity on another, nor one about one user the activity of another, whatever file or
 address the two share.
+An observation reporting an approved exception ("exception", the reference it cites) explains the alerts
+it matched, which its "covers" names, and every observation resting only on them and on the evidence items
+("ref" of an entity) no other alert cites; nothing the executor excludes narrows it.
 
 triage_decide.py and resolve.py read this module from their own scripts/ directory, where
 tools/build_references.py copies it, so the two gates apply one rule.
@@ -150,3 +153,25 @@ def explained_at(covering):
     if len({b.get("artifact") or b["id"] for b in covering if W[b["confidence"]] >= 2}) >= 2:
         level += 1
     return min(3, level)
+
+
+def exception_scope(b, owner, entities):
+    """For an observation reporting an approved exception: the alerts it matched, and every reference that
+    counts as them, their ids and the evidence items ("ref") that only they cite. None for any other.
+    `owner` maps each alert id, merged ids included, to the alert it belongs to."""
+    if not b.get("exception"):
+        return None
+    matched = {owner[str(x)] for x in b.get("covers") or [] if str(x) in owner}
+    refs = {i for i, a in owner.items() if a in matched}
+    for entity in entities or []:
+        by = {owner.get(str(i)) for i in entity.get("alert_ids") or []}
+        if entity.get("ref") and by and by <= matched:
+            refs.add(str(entity["ref"]))
+    return matched, refs
+
+
+def rests_on(refs, scope):
+    """Whether an observation citing `refs` (its informative references) rests only on what an exception's
+    scope counts as its alerts."""
+    return bool(refs) and all(str(r) in scope[1] for r in refs)
+

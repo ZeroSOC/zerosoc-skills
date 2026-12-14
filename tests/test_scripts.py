@@ -260,6 +260,84 @@ class CoverageReadOffTheEvidence(unittest.TestCase):
         self.assertNotIn("coverage_note", r, "nothing was read the old way")
 
 
+def _red_team(*extra, not_covering=()):
+    """Case 244's shape: a log-clear alert on one host, an approved exception that matched it, and triage's
+    reading of the process chain the alert's own evidence carries."""
+    return {"alerts": [{"id": "A1", "type": "Clear event log", "entity": "cioc", "confidence": "Low"},
+                       {"id": "A2", "type": "Lateral movement", "entity": "cioc", "confidence": "Medium"}],
+            "observations": [{"id": "O3", "side": "Benign", "confidence": "High", "exception": "EXC-0001@v2",
+                              "covers": ["A1"], "condition": "benign", "event_refs": ["EXC-0001@v2"],
+                              "not_covering": list(not_covering)},
+                             {"id": "O4", "side": "Malicious", "confidence": "High",
+                              "event_refs": ["A1", "EVI-1", "EVI-2"], "about": ["wevtutil.exe"]},
+                             *extra],
+            "entities": [{"type": "device", "name": "cioc", "ref": "EVI-0", "alert_ids": ["A1", "A2"]},
+                         {"type": "process", "name": "powershell.exe", "ref": "EVI-1", "alert_ids": ["A1"]},
+                         {"type": "process", "name": "wevtutil.exe", "ref": "EVI-2", "alert_ids": ["A1"]},
+                         {"type": "process", "name": "rundll32.exe", "ref": "EVI-3", "alert_ids": ["A2"]}]}
+
+
+def _one_alert(ledger):
+    ledger["alerts"] = ledger["alerts"][:1]
+    for e in ledger["entities"]:
+        e["alert_ids"] = [a for a in e["alert_ids"] if a == "A1"]
+    return ledger
+
+
+class ExceptionCoversItsAlertsEvidence(unittest.TestCase):
+    """An approved exception explains the alerts it matched and what rests only on them and their own
+    evidence, whatever the executor excludes; anything else stands."""
+
+    def test_a_reading_of_the_matched_alerts_evidence_counts_as_that_alert_at_triage(self):
+        r = triage.decide(_one_alert(_red_team()))
+        self.assertEqual((r["decision"], r["verdict_id"]), ("Close", 5))
+        self.assertEqual((r["excepted"], r["malicious_beyond_alerts"]), (["O4"], []))
+
+    def test_an_exclusion_does_not_narrow_an_exception(self):
+        r = triage.decide(_one_alert(_red_team(not_covering=[{"alert": "A1", "reason": "the alert says lateral movement"}])))
+        self.assertEqual(r["decision"], "Close")
+        self.assertIn("exclusions are ignored", r["coverage_note"])
+
+    def test_a_reading_of_evidence_another_alert_cites_stands(self):
+        # the device is cited by both alerts: a reading resting on it is not the matched alert's alone
+        ledger = _one_alert(_red_team())
+        ledger["observations"][1]["event_refs"] = ["A1", "EVI-0"]
+        ledger["entities"][0]["alert_ids"] = ["A1", "A9"]
+        r = triage.decide(ledger)
+        self.assertEqual((r["decision"], r["malicious_beyond_alerts"]), ("Promote", ["O4"]))
+
+    def test_a_check_result_stands(self):
+        r = triage.decide(_one_alert(_red_team({"id": "O5", "side": "Malicious", "confidence": "Medium",
+                                                "event_refs": ["Q1"]})))
+        self.assertEqual((r["decision"], r["malicious_beyond_alerts"]), ("Promote", ["O5"]))
+
+    def test_an_alert_the_exception_did_not_match_stays_uncovered(self):
+        r = triage.decide(_red_team())
+        self.assertEqual(r["decision"], "Promote")
+        self.assertEqual({c["alert"]: c["covered"] for c in r["coverage"]}, {"A1": True, "A2": False})
+
+    def test_an_observation_without_the_mark_covers_as_before(self):
+        ledger = _one_alert(_red_team())
+        del ledger["observations"][0]["exception"]
+        r = triage.decide(ledger)
+        self.assertEqual((r["decision"], r["malicious_beyond_alerts"]), ("Promote", ["O4"]))
+
+    def test_the_investigation_covers_the_reading_and_ignores_the_exclusion(self):
+        ledger = _one_alert(_red_team(not_covering=[{"observation": "O1", "reason": "lateral-movement wording"}]))
+        ledger["alerts"] = [{"id": "A1", "confidence": "Low"}]
+        ledger["observations"].insert(0, {"id": "O1", "side": "Malicious", "confidence": "Low", "event_refs": ["A1"]})
+        ledger["observations"][1]["covers"] = ["O1", "A1"]
+        r = inv.resolve(ledger)
+        self.assertEqual({c["observation"]: c["covering"] for c in r["coverage"]}, {"O1": ["O3"], "O4": ["O3"]})
+        self.assertEqual((r["outcome"], r["verdict_id"]), ("Benign proven", 5))
+
+    def test_the_investigation_keeps_a_query_result_standing(self):
+        ledger = _one_alert(_red_team({"id": "O5", "side": "Malicious", "confidence": "High", "event_refs": ["Q2"]}))
+        ledger["alerts"] = [{"id": "A1", "confidence": "Low"}]
+        r = inv.resolve(ledger)
+        self.assertEqual(r["uncovered_medium_high_malicious"], ["O5"])
+
+
 class ResolutionRule(unittest.TestCase):
     def test_benign_proven_carries_the_verdict_of_what_the_explanation_shows(self):
         # §2.4 applies §1.5's rule to the same two verdicts
