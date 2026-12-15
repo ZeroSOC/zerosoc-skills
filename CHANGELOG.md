@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.7.5 (2026-12-15) — conforms to zerosoc-framework@d99b469
+
+Eight gates: G0 is when the Case's first alert was created at its source, and G1 is when triage starts.
+
+- **The metrics** (response step 9). MTTD runs from T0 to G0, MTTC from G0 to containment completed
+  (G4), and MTTR, Mean Time To Respond, from G0 to the confirmed Incident (G3). The skill no longer
+  leaves the MTTR stop open.
+- **Triage starts at G1** (triage step 1): starting triage sets the Case In Progress.
+- **The start of triage replaces the acknowledgment** as a lifecycle event (`timeline.py`).
+
 ## v0.7.4 (2026-12-15) — conforms to zerosoc-framework@8f1a00d
 
 The verdict and its confidence are the sum of the standing observations, at both gates, and each answer

@@ -3,8 +3,8 @@ name: zerosoc-triage
 description: Triage a security alert under the ZeroSOC Framework (Phase 2.a). Selects the domain triage playbook, enriches the entities, tags every observation Malicious or Benign with a confidence, sums what the explanations leave standing to decide Close (False Positive, Benign, Duplicate) or Promote, and produces a conformant Triage Note plus the Triage to Investigation contract. Use when an alert, a detection, a user report or any suspected-incident intake needs a disposition.
 license: Apache-2.0
 metadata:
-  version: "0.7.4"
-  framework: "zerosoc-framework@8f1a00d (2026-12-15)"
+  version: "0.7.5"
+  framework: "zerosoc-framework@d99b469 (2026-12-15)"
   status: draft
   author: ZeroSOC
 ---
@@ -45,7 +45,7 @@ Read per alert: the playbook section the script prints.
    type from one source in the window into a summary signal (throttled alerts never enter triage). A
    shared service identity (built-in principals, the cloud provider's own service identities, a service
    account the Knowledge Base records as shared) is on its own no key for either: it stays an entity of
-   the Case. Set `status_id` to In Progress. Then **read the
+   the Case. Start triage (**G1**): set `status_id` to In Progress. Then **read the
    alerts**: detection logic, key fields, the relationships between aggregated alerts and entities. Form a
    first impression that directs the enrichment. Re-read the Case before every later step: tools append
    alerts and change severity while you work.

@@ -6,7 +6,7 @@ license: Apache-2.0
 incident_category: IC-09
 status: draft
 ---
-<!-- generated from zerosoc-framework@8f1a00d22008 : 04-Playbooks/03-Response/09-insider_threat.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@d99b469cc1fa : 04-Playbooks/03-Response/09-insider_threat.md — do not edit; regenerate with tools/build_references.py -->
 
 # 09-Insider Threat & Privilege Misuse Response
 
