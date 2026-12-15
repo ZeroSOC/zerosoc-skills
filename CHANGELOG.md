@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.8.0 (2026-12-15) — conforms to zerosoc-framework@275a4c4
+
+Entities are identified as the framework now defines them (framework #152): by their strongest
+identifier, with names as attributes. Coverage and the count-once rule read the same entities.
+
+- **An entity is reached by its identifier** (`coverage.py`, triage step 7, investigation step 7). A
+  Benign observation names the entities it rests on by handle (`F1`, `U2`, `D1`) or by an identifier the
+  inventory holds: a hash, a directory or device id, a sign-in name, an address. A hash never reaches a
+  file by its name, and a typed value (`user:backup`) reaches that type only. A bare name still reaches
+  every entity carrying it, and `coverage_note` lists them, so a reviewer sees when one name stood for two
+  files, devices or accounts.
+- **Same-named devices and accounts stay apart** (`evidence_inventory.py`). Rows are merged on their
+  identifiers (device id, directory object id, SID, UPN, process id, resource or app id) before their
+  name, and every entity gets a handle the scripts print first. `evidence_inventory.py` also runs under
+  `python3 -I`, which v0.7.6 broke.
+- **Count once means repeats** (`triage_decide.py`, `resolve.py`). An alert repeated on one entity counts
+  once only when its evidence cites the same entities: the same alert type over two different files is two
+  alerts. Observations sharing an `artifact` are no longer folded; each answer is recorded once when it
+  is written, so two providers that each report a hash clean count as two at triage and at investigation
+  alike.
+
 ## v0.7.8 (2026-12-15) — conforms to zerosoc-framework@d99b469
 
 Security fix for GHSA-ggj6-92v6-6j7v: three parser and classification faults that could hide an account,

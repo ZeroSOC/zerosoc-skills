@@ -499,9 +499,10 @@ class ResolutionRule(unittest.TestCase):
         self.assertEqual((late["outcome"], late["verdict_id"]), ("Neither proven", None))
         self.assertNotIn("timebox", late)
 
-    def test_same_artifact_counts_once(self):
+    def test_observations_sharing_an_artifact_each_count(self):
+        # each answer is recorded once when it is written; the scripts fold nothing by "artifact"
         f = [{"id": "t", "side": "Malicious", "confidence": "Medium", "artifact": "hash:1"}, {"id": "i", "side": "Malicious", "confidence": "Medium", "artifact": "hash:1"}]
-        self.assertEqual(inv.resolve({"observations": f})["malicious_score"], 2)
+        self.assertEqual(inv.resolve({"observations": f})["malicious_score"], 4)
 
 
 def _investigated(*observations, entities=None):
@@ -762,12 +763,12 @@ class Scoring(unittest.TestCase):
                                           {"id": "b", "side": "Benign", "confidence": "Low"}]})
         self.assertEqual([x["id"] for x in r["scoring"]], ["b"])
 
-    def test_one_artifact_counts_once_at_the_highest_confidence_of_its_observations(self):
+    def test_observations_sharing_an_artifact_are_each_counted(self):
         r = inv.resolve({"observations": [{"id": "t", "side": "Malicious", "confidence": "Medium", "artifact": "hash:1"},
                                           {"id": "i", "side": "Malicious", "confidence": "High", "artifact": "hash:1"}]})
         held = self.by_id(r)
-        self.assertEqual(held["t"], {"id": "t", "side": "Malicious", "weight": 3, "counted": True, "confidence": "High", "counts_for": ["i"]})
-        self.assertEqual(held["i"], {"id": "i", "side": "Malicious", "weight": 0, "counted": False, "same_as": "t", "reason": "same-evidence"})
+        self.assertEqual(held["t"], {"id": "t", "side": "Malicious", "weight": 2, "counted": True, "confidence": "Medium"})
+        self.assertEqual(held["i"], {"id": "i", "side": "Malicious", "weight": 3, "counted": True, "confidence": "High"})
 
     def test_a_restatement_counts_as_its_alert_never_above_the_alert(self):
         r = inv.resolve({"alerts": [{"id": "a1", "confidence": "Medium"}],
@@ -1312,6 +1313,117 @@ class EvidenceInventory(unittest.TestCase):
         self.assertIn("28 of 31", inv.resolve({"observations": [], "evidence_inventory": ledger["evidence_inventory"]})["evidence_inventory_note"])
         ledger["evidence_inventory"] = {"extracted": 31, "source_count": 31, "complete": True}
         self.assertNotIn("evidence_inventory_note", triage.decide(ledger))
+
+
+def _named(*files, about, alert_types=("Remote access tool", "Malware")):
+    """Two alerts on host-1, each citing a file of its own; one High Benign observation about `about`."""
+    return {"evidence_inventory": {"extracted": 3, "source_count": 3, "complete": True},
+            "alerts": [{"id": f"DF-{i}", "type": t, "entity": "host-1", "confidence": c}
+                       for i, (t, c) in enumerate(zip(alert_types, ("Medium", "High")), 1)],
+            "entities": [{"type": "device", "name": "host-1", "alert_ids": ["DF-1", "DF-2"]},
+                         *[dict(f, alert_ids=[f"DF-{i}"]) for i, f in enumerate(files, 1)]],
+            "observations": [{"id": "O3", "side": "Benign", "confidence": "High", "condition": "benign",
+                              "about": about, "event_refs": ["kb-7"]}],
+            "scoped_negative_refs": []}
+
+
+class EntityIdentity(unittest.TestCase):
+    """An entity is reached by its identifier; a name reaches every entity carrying it and the scripts say so."""
+
+    def test_an_alert_repeated_with_other_evidence_is_not_folded(self):
+        ledger = _named({"type": "file", "name": "inventory.ps1", "sha256": "aa" * 32},
+                        {"type": "file", "name": "stager.ps1", "sha256": "bb" * 32},
+                        about=["inventory.ps1"], alert_types=("Suspicious PowerShell command line",) * 2)
+        r = triage.decide(ledger)
+        self.assertEqual(r["decision"], "Promote")
+        self.assertEqual([c["covering"] for c in r["coverage"]], [["O3"], []])
+
+    def test_a_hash_reaches_its_file_only(self):
+        ledger = _named({"type": "file", "name": "AnyDesk.exe", "sha256": "aa" * 32},
+                        {"type": "file", "name": "AnyDesk.exe", "sha256": "cc" * 32}, about=["sha256:" + "aa" * 32])
+        self.assertEqual(triage.decide(ledger)["decision"], "Promote")
+
+    def test_a_name_reaches_every_entity_carrying_it_and_the_note_lists_them(self):
+        ledger = _named({"type": "file", "name": "AnyDesk.exe", "sha256": "aa" * 32},
+                        {"type": "file", "name": "AnyDesk.exe", "sha256": "cc" * 32}, about=["AnyDesk.exe"])
+        r = triage.decide(ledger)
+        self.assertEqual(r["decision"], "Close")
+        self.assertIn("'AnyDesk.exe' reaches F1", r["coverage_note"]); self.assertIn("F2", r["coverage_note"])
+
+    def test_a_typed_name_reaches_its_type_only(self):
+        ledger = _named({"type": "user", "name": "backup", "account": "backup"},
+                        {"type": "file", "name": "backup", "sha256": "cc" * 32}, about=["user:backup"])
+        self.assertEqual(triage.decide(ledger)["decision"], "Promote")
+
+    def test_same_named_devices_and_accounts_stay_apart(self):
+        built = evidence.build([
+            {"type": "device", "name": "WS01", "mde_device_id": "dev-A", "alert_ids": ["DF-1"]},
+            {"type": "device", "name": "WS01", "mde_device_id": "dev-B", "alert_ids": ["DF-2"]},
+            {"type": "user", "name": "jsmith", "upn": "jsmith@corp.example", "alert_ids": ["DF-1"]},
+            {"type": "user", "name": "jsmith", "upn": "jsmith@guest.example", "alert_ids": ["DF-2"]}])
+        self.assertEqual(built["count"], 4)
+        ledger = {"evidence_inventory": {"extracted": 4, "source_count": 4, "complete": True}, "entities": built["entities"],
+                  "alerts": [{"id": "DF-1", "type": "Unusual sign-in", "entity": "jsmith", "confidence": "Medium"},
+                             {"id": "DF-2", "type": "Credential dumping", "entity": "WS01", "confidence": "High"}],
+                  "observations": [{"id": "O3", "side": "Benign", "confidence": "High", "condition": "benign",
+                                    "about": ["jsmith@corp.example", "WS01"], "event_refs": ["kb-3"]}],
+                  "scoped_negative_refs": []}
+        r = triage.decide(ledger)
+        self.assertEqual(r["decision"], "Promote")
+        self.assertIn("'WS01' reaches D1", r["coverage_note"])
+
+    def test_a_hash_never_reaches_a_file_by_its_name(self):
+        ledger = {"severity": "High", "evidence_inventory": {"extracted": 3, "source_count": 3, "complete": True},
+                  "alerts": [{"id": "DF-1", "confidence": "Medium", "ids": ["DF-1"]},
+                             {"id": "DF-2", "confidence": "High", "ids": ["DF-2"]}],
+                  "entities": [{"type": "device", "name": "host-1", "alert_ids": ["DF-1", "DF-2"]},
+                               {"type": "file", "name": "AnyDesk.exe", "sha256": "aa" * 32, "alert_ids": ["DF-1"]},
+                               {"type": "file", "name": "AnyDesk.exe", "sha256": "cc" * 32, "alert_ids": ["DF-2"]}],
+                  "observations": [
+                      {"id": "O1", "side": "Malicious", "confidence": "Medium", "alert_type": "Remote access tool",
+                       "entity": "host-1", "event_refs": ["DF-1"]},
+                      {"id": "O2", "side": "Malicious", "confidence": "High", "alert_type": "Malware",
+                       "entity": "host-1", "event_refs": ["DF-2"]},
+                      {"id": "O4", "side": "Benign", "confidence": "High", "condition": "benign",
+                       "about": ["sha256:" + "aa" * 32], "event_refs": ["kb-7"]}],
+                  "scoped_negative_refs": []}
+        r = inv.resolve(ledger)
+        self.assertEqual(r["outcome"], "Malicious proven")
+        self.assertIn("O2", r["uncovered_medium_high_malicious"])
+
+    def test_one_artifact_on_two_hosts_counts_twice(self):
+        o = lambda i, side, conf, host, ev: {"id": i, "side": side, "confidence": conf, "event_refs": [ev],
+                                            "about": [host, "sha256:" + "dd" * 32], "artifact": "hash:" + "dd" * 32}
+        ledger = {"severity": "High", "evidence_inventory": {"extracted": 3, "source_count": 3, "complete": True},
+                  "alerts": [],
+                  "entities": [{"type": "device", "name": "host-1", "alert_ids": []},
+                               {"type": "device", "name": "host-2", "alert_ids": []},
+                               {"type": "file", "name": "psexec.exe", "sha256": "dd" * 32, "alert_ids": []}],
+                  "observations": [o("M1", "Malicious", "Medium", "host-1", "ev-1"),
+                                   o("M2", "Malicious", "High", "host-2", "ev-2"),
+                                   dict(o("B1", "Benign", "High", "host-1", "chg-1"), condition="benign")],
+                  "scoped_negative_refs": []}
+        r = inv.resolve(ledger)
+        self.assertEqual(r["outcome"], "Malicious proven")
+        self.assertEqual(r["uncovered_medium_high_malicious"], ["M2"])
+
+    def test_both_gates_count_two_providers_alike(self):
+        clean = [{"id": f"O{i}", "side": "Benign", "confidence": "Medium", "condition": "false_positive",
+                  "about": ["sha256:" + "ee" * 32], "artifact": "hash:" + "ee" * 32, "event_refs": [ev]}
+                 for i, ev in ((2, "ti-a"), (3, "ti-b"))]
+        entities = [{"type": "device", "name": "host-1", "alert_ids": ["DF-1"]},
+                    {"type": "file", "name": "tool.exe", "sha256": "ee" * 32, "alert_ids": ["DF-1"]}]
+        done = {"extracted": 2, "source_count": 2, "complete": True}
+        t = triage.decide({"evidence_inventory": done, "entities": entities, "observations": clean,
+                           "alerts": [{"id": "DF-1", "type": "Suspicious file", "entity": "host-1", "confidence": "Medium"}],
+                           "scoped_negative_refs": []})
+        i = inv.resolve({"severity": "Medium", "evidence_inventory": done, "entities": entities, "no_query_left": True,
+                         "alerts": [{"id": "DF-1", "confidence": "Medium", "ids": ["DF-1"]}],
+                         "observations": [{"id": "O1", "side": "Malicious", "confidence": "Medium", "alert_type": "Suspicious file",
+                                           "entity": "host-1", "event_refs": ["DF-1"]}, *clean],
+                         "scoped_negative_refs": []})
+        self.assertEqual(t["coverage"][0]["covering"], ["O2", "O3"])
+        self.assertEqual(i["benign_score"], 4)
 
 
 class ProcessChain(unittest.TestCase):
@@ -2726,7 +2838,7 @@ class ResolutionReportsWhatItCounted(unittest.TestCase):
             "no_information_refs": ["EVT-ti-001"], "scoped_negative_refs": []}
         r = inv.resolve(ledger)
         self.assertEqual(r["counted"], {"Malicious": {"standing": ["O1", "O2", "O3"], "counted": ["O1"]},
-                                        "Benign": {"standing": ["O4", "O5"], "counted": ["O4"]}})
+                                        "Benign": {"standing": ["O4", "O5"], "counted": ["O4", "O5"]}})
         self.assertEqual(r["malicious_score"], 3)
 
 

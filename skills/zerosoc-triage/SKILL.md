@@ -3,8 +3,8 @@ name: zerosoc-triage
 description: Triage a security alert under the ZeroSOC Framework (Phase 2.a). Selects the domain triage playbook, enriches the entities, tags every observation Malicious or Benign with a confidence, sums what the explanations leave standing to decide Close (False Positive, Benign, Duplicate) or Promote, and produces a conformant Triage Note plus the Triage to Investigation contract. Use when an alert, a detection, a user report or any suspected-incident intake needs a disposition.
 license: Apache-2.0
 metadata:
-  version: "0.7.8"
-  framework: "zerosoc-framework@d99b469 (2026-12-15)"
+  version: "0.8.0"
+  framework: "zerosoc-framework@275a4c4 (2026-12-15)"
   status: draft
   author: ZeroSOC
 ---
@@ -170,7 +170,7 @@ Read per alert: the playbook section the script prints.
    change or authorized test that names this activity on this entity at this time, a known-benign
    recurrence with the same parameters. A record of another activity, or of none, explains nothing. An approved exception that matched is
    written with its reference in `exception` and the alerts it matched in `covers`: it explains them and what rests only on them and their own evidence. Name in `about` the entities a Benign observation rests
-   on: it covers every alert citing them. An observation about one asset or one identity covers nothing on another of its kind. A prior Case's verdict is context, never a verdict: verify its
+   on, by handle (`F1`, `U2`) or identifier: it covers every alert citing them, and a name reaches every entity that carries it. An observation about one asset or one identity covers nothing on another of its kind. A prior Case's verdict is context, never a verdict: verify its
    reasoning applies to *this* Case. A campaign across many entities is one Case, at the campaign's severity.
 8. **Classify.** Validate or override the source `severity_id` from asset criticality, identity
    privilege and blast radius, and state why. Record `impact_id` only when already known; never guess.

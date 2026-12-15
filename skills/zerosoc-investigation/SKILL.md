@@ -3,8 +3,8 @@ name: zerosoc-investigation
 description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b). Selects the investigation playbook by candidate Incident Category, verifies or retracts the triage observations, runs discriminating validation queries tagged Malicious or Benign with a confidence, resolves the verdict by score and coverage, tells an Incident from a near miss by whether the activity reached the environment, and produces the Investigation Note plus the Investigation to Response contract or the closure verdict. Use for a Case promoted at triage or opened by threat hunting.
 license: Apache-2.0
 metadata:
-  version: "0.7.8"
-  framework: "zerosoc-framework@d99b469 (2026-12-15)"
+  version: "0.8.0"
+  framework: "zerosoc-framework@275a4c4 (2026-12-15)"
   status: draft
   author: ZeroSOC
 ---
@@ -140,9 +140,10 @@ per Case: the playbook the script prints.
    password, block the address) is never applied at this gate: it is one input of the initial response
    actions planned at confirmation, and Response decides it under the autonomy matrix.
 7. **Name what each observation is about.** Coverage is read off the evidence. Name in `about` the entities each Benign and each
-   Malicious observation rests on, by a value the inventory holds for them (a hash, a name, an account,
-   an address): a Benign observation covers every alert citing one of them and every Malicious observation
-   naming one. Add to its `covers` what it explains that shares no entity with it, and leave out what it
+   Malicious observation rests on, by the handle the inventory gives them (`F1`, `U2`, `D1`) or their
+   identifier (a hash, a directory id, a device id, an address): a name reaches every entity that carries
+   it, and the scripts list what it reached. A Benign observation covers every alert citing one of them
+   and every Malicious observation naming one. Add to its `covers` what it explains that shares no entity with it, and leave out what it
    names but does not explain through `not_covering`, each with the reason. An observation about one
    asset or one identity covers nothing on another of its kind. A High observation is covered
    only by a Benign (High) observation that covers it, a Medium or Low one by covering Benign weights that

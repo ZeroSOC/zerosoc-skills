@@ -19,7 +19,7 @@ required_data_sources:
   - HR context (joiner-mover-leaver)
 status: draft
 ---
-<!-- generated from zerosoc-framework@d99b469cc1fa : 04-Playbooks/02-Investigation/09-insider_threat.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@275a4c4490fe : 04-Playbooks/02-Investigation/09-insider_threat.md — do not edit; regenerate with tools/build_references.py -->
 
 # 09-Insider Threat & Privilege Misuse Investigation
 

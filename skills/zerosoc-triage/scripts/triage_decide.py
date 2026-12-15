@@ -26,6 +26,7 @@ Ledger (JSON):
   "duplicate_of": null | "CASE-0"
 }
 Alerts are the first Malicious observations at the tool's confidence, or at the level their severity maps to.
+An alert repeated on one entity and the same evidence (the entities of "entities" it cites) counts once.
 "attacks" on a Malicious observation are the techniques it shows. The rule does not read them, and the triage
 ledger holds none for the Case: the Incident's techniques are assessed at confirmation.
 The observations may list them too, numbered O1, O2, ... as the Note numbers them, each naming its alert in
@@ -57,8 +58,10 @@ live one, and the source's own severity stays in the Case's `vendor_attributes`.
 severity of an open Case is the one triage validated.
 Observations with side null are context and do not score.
 Which alerts a Benign observation covers is read off the evidence, not chosen: "about" (and "artifact") name
-the entities of "entities" it rests on, by any value the inventory holds for them (a name, a hash, a sign-in
-name; case and a type prefix such as "sha256:" aside), and it covers every alert citing one of them, besides
+the entities of "entities" it rests on, by handle (F1, U2) or by an identifier the inventory holds for them
+(a hash, a directory id, a device id, an address; case and a type prefix such as "sha256:" aside). A name
+reaches every entity carrying it, which "coverage_note" lists, and a hash never reaches a name. It covers
+every alert citing one of them, besides
 any alert "covers" names, and none on an asset or an identity it is not about. An alert it does not explain is left out only
 through "not_covering" with a reason.
 An observation reporting an approved exception that matched carries "exception", the reference it cites,
@@ -89,20 +92,26 @@ try:
 except ImportError:
     decision_notes = neutralized = techniques_of = None
 from confidence import LEVELS, W, alert_confidence  # the shared confidence derivation
-from coverage import (aliases, alerts_citing as citing_of, cited, covered as is_covered, exception_scope, exclusions,  # one coverage rule at both gates
-                      explained_at, named, names_of, rests_on, same_scope, scopes_of)
+from coverage import (Inventory, covered as is_covered, exception_scope, exclusions,  # one coverage rule at both gates
+                      explained_at, names_of, rests_on, same_scope)
 from sum_rule import decide as decide_sum
 
 
-def _key(a):
-    """Same type on the same entity is one alert to the rule."""
-    return (a.get("type", "").strip().lower(), a.get("entity", "").strip().lower())
+def _key(a, inventory=None):
+    """An alert repeated on the same entity and the same evidence is one alert to the rule: the same type,
+    the entity it names as the inventory identifies it, and the entities its evidence cites. A ledger with
+    no "entities" has no evidence to compare, and keeps type and entity."""
+    kind, entity = a.get("type", "").strip().lower(), a.get("entity", "").strip().lower()
+    if not inventory or not inventory.entities:
+        return kind, entity
+    reached, _ = inventory.reach(entity)
+    return kind, frozenset(reached) or entity, inventory.evidence_of(str(a.get("id")))
 
 
-def dedupe_alerts(alerts):
+def dedupe_alerts(alerts, inventory=None):
     best = {}
     for a in alerts:
-        key = _key(a)
+        key = _key(a, inventory)
         c = alert_confidence(a)
         if key not in best or W[c] > W[alert_confidence(best[key])]:
             best[key] = dict(a, confidence=c)
@@ -149,39 +158,27 @@ CLOSED = 1
 EMIT = {1: "tuning ticket to Phase 1", 5: "exception ticket: the Knowledge Base entry proposed for a person to confirm, unless the Knowledge Base already holds it"}
 
 
-_named = named  # the shared reading (coverage.py), under the name this script used
-
-
-def alerts_citing(ledger):
-    """Each value an entity of the inventory is named by -> the alerts whose evidence cites that entity."""
-    return citing_of(ledger.get("entities"))
-
-
-def alert_groups(ledger):
-    """Each alert id of the ledger -> every id that counts as the same alert: the alerts of one type on one
-    entity, which the rule counts once, and the ids merged into them."""
+def alert_groups(ledger, inventory=None):
+    """Each alert id of the ledger -> every id that counts as the same alert: an alert repeated on one
+    entity and the same evidence, which the rule counts once, and the ids merged into it."""
     by_key = {}
     for a in ledger.get("alerts", []):
-        by_key.setdefault(_key(a), set()).update(str(i) for i in [a.get("id"), *(a.get("merged_ids") or [])] if i)
+        by_key.setdefault(_key(a, inventory), set()).update(str(i) for i in [a.get("id"), *(a.get("merged_ids") or [])] if i)
     return {i: ids for ids in by_key.values() for i in ids}
 
 
-def covered_alerts(b, ledger, citing, groups, notes):
+def covered_alerts(b, ledger, inventory, groups, notes):
     """The alert ids a Benign observation covers, and the ones it leaves out with a reason. The first is
     None, meaning every alert, only for a ledger written before "entities", where an observation that
     named no alert covered them all."""
     named = {str(a) for a in b.get("covers") or []}
+    mine = inventory.reached(names_of(b), b["id"], notes)
     for value in b.get("about") or []:
-        found = citing.get(_named(value))
-        if found is None:
+        if not inventory.reach(value)[0] and inventory.reach(value)[1] is None:
             notes.append(f"{b['id']}: '{value}' names no entity of the evidence inventory")
-        named |= found or set()
-    if b.get("artifact"):  # what it counts once by is what it rests on, where the inventory names it
-        named |= citing.get(_named(b["artifact"]), set())
+    named |= inventory.alerts(mine)
     # an observation about one asset or one identity covers no alert on another
-    scopes = scopes_of(ledger.get("entities"))
-    mine = {_named(v) for v in [*(b.get("about") or []), b.get("artifact")] if v}
-    named = {a for a in named if same_scope(mine, cited(scopes, [a]), scopes)}
+    named = {a for a in named if same_scope(mine, inventory.cited_by([a]), inventory)}
     excluded = set()
     if b.get("exception"):  # what an approved exception matched is not narrowed by an exclusion
         if b.get("not_covering"):
@@ -201,7 +198,8 @@ def covered_alerts(b, ledger, citing, groups, notes):
 
 
 def _decide(ledger):
-    alerts = dedupe_alerts(ledger.get("alerts", []))
+    inventory = Inventory(ledger.get("entities"))
+    alerts = dedupe_alerts(ledger.get("alerts", []), inventory)
     ids = alert_ids(ledger)
     # an observation naming an alert of the ledger in `alert` is that alert (O1, O2, ...): read once,
     # from `alerts`; one naming no alert of the ledger is read like any other
@@ -217,8 +215,8 @@ def _decide(ledger):
                 and any(rests_on(no_information.informative(f, empty), s) for s in scopes_exc)]
     mal = [f for f in active if f["side"] == "Malicious" and f not in restated and f not in weightless and f not in excepted]
     coverage, notes = [], []
-    citing, groups = alerts_citing(ledger), alert_groups(ledger)
-    reach = {b["id"]: covered_alerts(b, ledger, citing, groups, notes) for b in ben}
+    groups = alert_groups(ledger, inventory)
+    reach = {b["id"]: covered_alerts(b, ledger, inventory, groups, notes) for b in ben}
 
     def explains(b, same):
         covered, excluded = reach[b["id"]]
@@ -233,18 +231,14 @@ def _decide(ledger):
         coverage.append({"alert": a["id"], "confidence": a["confidence"], "covered": covered, "covering": [b["id"] for b in covering], "rule": rule,
                          "explained_at": explained_at(covering)})
     # a Malicious observation beyond the alerts is covered by the Benign observations naming it in "covers" or
-    # naming an entity it names, on the same asset or identity
-    alias, scopes = aliases(ledger.get("entities")), scopes_of(ledger.get("entities"))
-
-    def expand(values):
-        return set().union(*(alias.get(v, {v}) for v in values)) if values else set()
-
+    # reaching an entity it reaches, on the same asset or identity
+    reaches = {b["id"]: inventory.reached(names_of(b), b["id"], []) for b in ben}
     observation_coverage = []
     for m in mal:
-        names = expand(names_of(m, ("entity",)))
+        names = inventory.reached(names_of(m, ("entity",)), m["id"], notes)
         covering = [b for b in ben if (b.get("exception") or str(m["id"]) not in exclusions(b, []))
                     and (reach[b["id"]][0] is None or str(m["id"]) in {str(x) for x in b.get("covers") or []}
-                         or (names & expand(names_of(b)) and same_scope(names_of(b), names, scopes)))]
+                         or (names & reaches[b["id"]] and same_scope(reaches[b["id"]], names, inventory)))]
         covered, rule = is_covered(m["confidence"], covering)
         observation_coverage.append({"observation": m["id"], "confidence": m["confidence"], "covered": covered,
                                      "covering": [b["id"] for b in covering], "rule": rule})

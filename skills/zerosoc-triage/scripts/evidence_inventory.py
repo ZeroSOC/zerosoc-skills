@@ -22,9 +22,14 @@ Rows the source leaves without a device are attached through the device row of t
 devices.json ({"<alert id>": "<device name>"}) settles the alerts that cite several devices.
 Record the printed "evidence_inventory" object in ledger.json; the decision scripts surface it.
 """
-import argparse, json, sys
+import argparse, json, os, sys
 
-IDENTITY = ("sha256", "sha1", "pid", "created", "path", "key")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # the shared scripts sit beside this one
+
+IDENTITY = ("sha256", "sha1", "pid", "created", "path", "key", "process_uid", "object_id", "aad_object_id", "user_sid",
+            "sid", "upn", "mde_device_id", "device_id", "resource_id", "app_id")
+"""What tells two evidence items apart besides their type and label: rows that differ on one are two items,
+so two accounts or two devices that share a name are never merged."""
 
 
 SCOPED = ("process", "file", "registry")  # the same name on two devices is two entities
@@ -83,7 +88,22 @@ def build(rows, alert_devices=None):
         entity["alert_ids"] = sorted(set(entity["alert_ids"]) | set(ids))
         for k, v in row.items():
             entity.setdefault(k, v)
+    _key_entities(entities)
     return {"count": len(entities), "rows": len(rows), "entities": entities}
+
+
+def _key_entities(entities):
+    """Each evidence item with the entity it is (coverage.py): its "entity_key", its short "handle" (F1, P2,
+    U1, D1, ...) and whether the key is an "identifier", a "fallback" or only a "name". Copies of one content
+    are several items of one entity; the count stays the count of items."""
+    try:
+        from coverage import Inventory  # the shared scripts sit beside this one (copied by build_references)
+    except ImportError:
+        return
+    inventory = Inventory(entities)
+    for e in entities:
+        key = inventory.key(e)
+        e.update(entity_key=key, handle=inventory.entities[key]["handle"], keyed_by=inventory.entities[key]["keyed_by"])
 
 
 BASES = ("source", "reproduction")
@@ -143,7 +163,7 @@ def main():
         from source_profile import shown  # the shared scripts sit beside this one (copied by build_references)
         for e in inventory["entities"]:
             attrs = " ".join(f"{k}={shown(e[k])}" for k in ("pid", "parent_pid", "created", "sha256", "sha1", "path", "command_line", "verdict", "remediation_status") if e.get(k) not in (None, ""))
-            print(f"{e.get('type')}\t{shown(_label(e))}\t{shown(e.get('device')) or '-'}\t{','.join(e['alert_ids'])}\t{attrs}")
+            print(f"{e.get('handle') or '-'}\t{e.get('type')}\t{shown(_label(e))}\t{shown(e.get('device')) or '-'}\t{','.join(e['alert_ids'])}\t{attrs}")
         print(f"evidence_inventory: {json.dumps(record)}")
         if note(record):
             print(note(record).upper() if record.get("complete") is False else note(record))
