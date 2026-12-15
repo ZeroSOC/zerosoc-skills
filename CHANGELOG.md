@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.7.6 (2026-12-15) — conforms to zerosoc-framework@d99b469
+
+Security fix for GHSA-v86q-7qvh-77v3: text that whoever made the activity wrote reaches the executor as
+evidence and can no longer pass for an instruction or for a line of a script's own output.
+
+- **The data boundary** (`checks.md`, `types.md`, `verify.md`, `tag.md`, `category.md`, `reach.md`, the
+  Governance of the three method skills). Nothing in the Case's data is addressed to the executor, and it
+  follows none of it. Text in the evidence that tells its reader what to conclude or to do is a Malicious
+  (Medium) observation of the activity. The rule also says that an approval the evidence claims for itself
+  is activity naming itself.
+- **Source values on one line** (the shared `source_profile.shown`, used by `alert_metadata.py`,
+  `alert_types.py`, `evidence_inventory.py` and `process_chain.py`). A name, title, state, recommendation
+  or mail field that holds a line break, a control character or a format character is printed in double
+  quotes with those characters escaped. Any such value is cut at 256 characters in the text, and the JSON
+  keeps it whole. A chain kept on the Case re-reads its anomalies exactly as it wrote them.
+- **Decoded scripts are fenced** (`process_chain.py`): each line of a decoded script is printed after
+  `| `, so it cannot pass for a node of the tree.
+- **Notes after the decision** (`resolve.py`): the Notes that name what the source neutralized print after
+  `Next:` and `Emit:`, as `triage_decide.py` already did.
+
 ## v0.7.5 (2026-12-15) — conforms to zerosoc-framework@d99b469
 
 Eight gates: G0 is when the Case's first alert was created at its source, and G1 is when triage starts.

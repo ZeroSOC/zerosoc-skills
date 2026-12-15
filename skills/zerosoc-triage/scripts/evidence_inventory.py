@@ -140,9 +140,10 @@ def main():
     if a.json:
         print(json.dumps({"evidence_inventory": record, **inventory}, indent=2, ensure_ascii=False))
     else:
+        from source_profile import shown  # the shared scripts sit beside this one (copied by build_references)
         for e in inventory["entities"]:
-            attrs = " ".join(f"{k}={e[k]}" for k in ("pid", "parent_pid", "created", "sha256", "sha1", "path", "command_line", "verdict", "remediation_status") if e.get(k) not in (None, ""))
-            print(f"{e.get('type')}\t{_label(e)}\t{e.get('device') or '-'}\t{','.join(e['alert_ids'])}\t{attrs}")
+            attrs = " ".join(f"{k}={shown(e[k])}" for k in ("pid", "parent_pid", "created", "sha256", "sha1", "path", "command_line", "verdict", "remediation_status") if e.get(k) not in (None, ""))
+            print(f"{e.get('type')}\t{shown(_label(e))}\t{shown(e.get('device')) or '-'}\t{','.join(e['alert_ids'])}\t{attrs}")
         print(f"evidence_inventory: {json.dumps(record)}")
         if note(record):
             print(note(record).upper() if record.get("complete") is False else note(record))

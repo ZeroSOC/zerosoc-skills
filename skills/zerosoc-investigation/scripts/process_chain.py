@@ -58,6 +58,7 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import source_profile
+from source_profile import shown  # every value the source supplied, as the text shows it
 
 WIDTH = 160  # where a command line is cut in the text view; --width 0 prints it whole
 LABEL = "evidence-only chain"
@@ -217,7 +218,7 @@ def build(rows, telemetry=None, columns=None):
             continue
         a, b = parse_time(known["created"]), parse_time(ref["created"])
         if known["pid"] != ppid or (a and b and not same_time(a, b)):
-            anomalies.append(f"{device} {node['names'][0] if node['names'] else '?'} {pid}: rows report different parents ({known['pid']} and {ppid})")
+            anomalies.append(f"{shown(device)} {shown(node['names'][0]) if node['names'] else '?'} {shown(pid)}: rows report different parents ({shown(known['pid'])} and {shown(ppid)})")
             continue
         known["created"] = known["created"] or ref["created"]
         known["name"] = known["name"] or ref["name"]
@@ -229,7 +230,7 @@ def build(rows, telemetry=None, columns=None):
         time = parse_time(ref["created"])
         parent = _find(index, node["device"], ref["pid"], time) if time else None
         if parent is node:
-            anomalies.append(f"{node['device']} {node['pid']}: a process reported as its own parent")
+            anomalies.append(f"{shown(node['device'])} {shown(node['pid'])}: a process reported as its own parent")
             continue
         if parent is None:
             parent = _find(gap_index, node["device"], ref["pid"], time) if time else None
@@ -240,7 +241,7 @@ def build(rows, telemetry=None, columns=None):
             _add(parent["names"], ref["name"])
             parent["alert_ids"] = sorted(set(parent["alert_ids"]) | set(node["alert_ids"]))
         elif node["_t"][0] + 10 ** (6 - min(node["_t"][1], parent["_t"][1])) <= parent["_t"][0]:
-            anomalies.append(f"{node['device']} {node['pid']}: created before its parent {parent['pid']}")
+            anomalies.append(f"{shown(node['device'])} {shown(node['pid'])}: created before its parent {shown(parent['pid'])}")
         node["parent"] = parent
         parent["children"].append(node)
 
@@ -255,7 +256,7 @@ def build(rows, telemetry=None, columns=None):
             _reach(n, reached)
     for n in nodes:
         if id(n) not in reached:  # only a loop of parents leaves a process unreachable from every root
-            anomalies.append(f"{n['device']} {n['pid']}: its parents form a loop")
+            anomalies.append(f"{shown(n['device'])} {shown(n['pid'])}: its parents form a loop")
             devices[n["device"].lower()]["roots"].append(n)
             _reach(n, reached)
     return {"nodes": nodes, "gaps": gaps, "devices": [devices[k] for k in sorted(devices)],
@@ -288,7 +289,7 @@ def _fill(telemetry, index, gap_index, nodes, gaps, anomalies, limit=64):
             continue
         parent = _find(index, gap["device"], ppid, ptime) or _find(gap_index, gap["device"], ppid, ptime)
         if parent is gap:
-            anomalies.append(f"{gap['device']} {gap['pid']}: a process reported as its own parent")
+            anomalies.append(f"{shown(gap['device'])} {shown(gap['pid'])}: a process reported as its own parent")
             continue
         if parent is None:
             parent = _node(gap_index, gap["device"], ppid, row.get("parent_created"), ptime, False)
@@ -901,7 +902,7 @@ ENCODED = re.compile(r"^[A-Za-z0-9+/=]{40,}$")
 def _short(value, limit):
     """One line, cut to length: a chain stays readable, the JSON keeps the whole command."""
     text = " ".join(str(value).split())
-    return text if not limit or len(text) <= limit else text[:limit - 1] + "…"
+    return shown(text if not limit or len(text) <= limit else text[:limit - 1] + "…", limit=0)
 
 
 def _command(line, script_uid):
@@ -925,7 +926,7 @@ def render(graph, width=WIDTH):
     label = {a["alert_id"]: a["label"] for a in graph["alerts"]}
     if graph["alerts"]:
         out.append("alerts:")
-        out += [f"  {a['label']:<4} {a['alert_id']}" + (f"  {a['title']}" if a.get("title") else "") for a in graph["alerts"]]
+        out += [f"  {a['label']:<4} {a['alert_id']}" + (f"  {shown(a['title'])}" if a.get("title") else "") for a in graph["alerts"]]
     nodes = {p["uid"]: p for p in graph["processes"]}
     gaps = {g["uid"]: g for g in graph["gaps"]}
     children = {}
@@ -937,20 +938,20 @@ def render(graph, width=WIDTH):
         pad = "  " * depth
         if uid in gaps:
             g = gaps[uid]
-            out.append(f"{pad}[gap] {g['name'] or '(unnamed)'} {g['pid']} {_started(g['created'])}: {g['reason']}")
+            out.append(f"{pad}[gap] {shown(g['name']) or '(unnamed)'} {shown(g['pid'])} {_started(g['created'])}: {g['reason']}")
             kids = g["children"]
         else:
             p = nodes[uid]
-            name = p["name"] or "(unnamed)"
-            also = f" (also {', '.join(p['names'][1:])})" if len(p.get("names") or []) > 1 else ""
+            name = shown(p["name"]) or "(unnamed)"
+            also = f" (also {', '.join(shown(n) for n in p['names'][1:])})" if len(p.get("names") or []) > 1 else ""
             if p["source"] == "telemetry":
-                out.append(f"{pad}[telemetry] {name}{also} {p['pid']} {_started(p['created'])} (not cited by any alert)")
+                out.append(f"{pad}[telemetry] {name}{also} {shown(p['pid'])} {_started(p['created'])} (not cited by any alert)")
             else:
                 cited = " ".join(label.get(a, a) for a in sorted(p["alert_ids"], key=lambda a: int(label.get(a, "A0")[1:])))
-                out.append(f"{pad}{name}{also} {p['pid']} {_started(p['created'])} {'/'.join(p.get('verdicts') or []) or '-'}  alerts: {cited}")
+                out.append(f"{pad}{name}{also} {shown(p['pid'])} {_started(p['created'])} {'/'.join(p.get('verdicts') or []) or '-'}  alerts: {cited}")
             _ran(out, p, pad, width)
             attrs = p.get("attributes") or {}
-            state = " ".join(str(attrs[k]) for k in ("remediation_status", "detection_status") if attrs.get(k))
+            state = " ".join(shown(attrs[k]) for k in ("remediation_status", "detection_status") if attrs.get(k))
             if state:
                 out.append(f"{pad}  state: {state}")
             kids = children.get(uid, [])
@@ -959,20 +960,20 @@ def render(graph, width=WIDTH):
             line(kid, depth + 1)
 
     for d in graph["devices"]:
-        out.append(d["device"])
+        out.append(shown(d["device"]))
         for root in d["roots"]:
             line(root, 1)
     unplaced = {f"unplaced:{n}": u for n, u in enumerate(graph["unplaced"], 1)}
     if graph["scripts"]:
         out.append("scripts:")
         for script in graph["scripts"]:
-            runs = ", ".join(f"{nodes[u]['name']} {nodes[u]['pid']}" if u in nodes else
-                             f"{unplaced[u].get('name') or '(unnamed)'} {unplaced[u].get('pid')} (unplaced)"
+            runs = ", ".join(f"{shown(nodes[u]['name'])} {shown(nodes[u]['pid'])}" if u in nodes else
+                             f"{shown(unplaced[u].get('name')) or '(unnamed)'} {shown(unplaced[u].get('pid'))} (unplaced)"
                              for u in script["process_uids"] if u in nodes or u in unplaced)
             out.append(f"  {script['uid']}  {script['type']}, run by {runs}")
-            out += [f"      {text}" for text in script["script_content"].splitlines()]
+            out += [f"      | {shown(text, limit=0)}" for text in script["script_content"].splitlines()]
     for u in graph["unplaced"]:
-        out.append(f"unplaced: {u.get('name') or '(unnamed)'} {u.get('pid')} missing {', '.join(u['missing'])}")
+        out.append(f"unplaced: {shown(u.get('name')) or '(unnamed)'} {shown(u.get('pid'))} missing {', '.join(u['missing'])}")
         _ran(out, u, "", width)
     out += [f"anomaly: {a}" for a in graph["anomalies"]]
     return "\n".join(out)

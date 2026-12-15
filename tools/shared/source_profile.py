@@ -31,12 +31,40 @@ import json
 import os
 import re
 import sys
+import unicodedata
 
 # what an override may hold: every block of a profile but the one that says which source it is
 BLOCKS = ("fields", "vocabularies", "case_map", "extension", "capability_coverage", "queries")
 # a list of a profile whose entries have an identity: an override's entry replaces the shipped entry
 # of the same identity. Any other list is replaced whole.
 KEYED = {("case_map",): "path"}
+
+
+SHOWN = 256  # the longest a value the source supplied is shown in a script's text: the JSON keeps it whole
+
+
+def shown(value, limit=SHOWN):
+    """A value the source supplied (a name, a title, a mail field), as a script's text shows it: on one
+    line, cut to length. Such a value is written by whoever made the activity, an intruder included: one
+    that holds a line break, a control or a format character is shown in double quotes with those
+    characters, its quotes and its backslashes escaped, so that it can never print a line of its own."""
+    text = "" if value is None else str(value)
+    cut = len(text) - limit if limit and len(text) > limit else 0
+    if cut:
+        text = text[:limit]
+    if any(_unsafe(ch) for ch in text):
+        text = '"' + "".join(_escaped(ch) for ch in text) + '"'
+    return text + (f" …(+{cut} characters)" if cut else "")
+
+
+def _unsafe(ch):
+    return unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp")
+
+
+def _escaped(ch):
+    if ch in '"\\':
+        return "\\" + ch
+    return f"\\u{ord(ch):04x}" if _unsafe(ch) else ch
 
 
 def _named_by(bindings_path):

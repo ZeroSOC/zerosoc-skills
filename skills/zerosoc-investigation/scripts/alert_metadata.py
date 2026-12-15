@@ -226,7 +226,7 @@ def decision_notes(record):
     out = []
     neutralized = [r for r in record.get("remediation", []) if r.get("neutralized")]
     if neutralized:
-        out.append("the source already neutralized " + ", ".join(str(r.get("entity")) for r in neutralized) +
+        out.append("the source already neutralized " + ", ".join(source_profile.shown(r.get("entity")) for r in neutralized) +
                    ": recorded as an action of the Case and not an explanation of it — what remains open is how it "
                    "arrived, what ran before it was stopped, and whether the same thing is elsewhere")
     undeclared = sorted({str(r.get("state")) for r in record.get("remediation", []) if not r.get("declared")})
@@ -253,22 +253,23 @@ def main():
     if a.json:
         print(json.dumps(built, indent=2, ensure_ascii=False))
         return 0
+    shown = source_profile.shown
     for alert in built["alerts"]:
         print(f"{alert['id']}")
         print("  techniques: " + (", ".join(t["rendered"] for t in alert["techniques"]) or "none asserted"))
         threat = alert["threat"]
-        print("  threat: " + (f"{threat['name']}" + (f" (family {threat['family']})" if threat["family"] else "") if threat else "none named"))
-        print(f"  detected by: {alert['detection']['source'] or 'not stated'}"
+        print("  threat: " + (shown(threat["name"]) + (f" (family {shown(threat['family'])})" if threat["family"] else "") if threat else "none named"))
+        print(f"  detected by: {shown(alert['detection']['source']) or 'not stated'}"
               f" (OCSF analytic type {alert['detection']['analytic_type_id']} {alert['detection']['analytic_type']})"
-              + (f", detector {alert['detection']['detector_id']}" if alert["detection"]["detector_id"] else ""))
+              + (f", detector {shown(alert['detection']['detector_id'])}" if alert["detection"]["detector_id"] else ""))
         for action in alert["recommended_actions"]:
-            print(f"  recommended: {action['action']} — follow it, or set it aside with a reason")
+            print(f"  recommended: {shown(action['action'])} — follow it, or set it aside with a reason")
         if alert["absent"]:
             print("  not supplied: " + ", ".join(alert["absent"]))
     if built["remediation"]:
         print("\nremediation the source already performed (an action of the Case, not an explanation of it):")
         for r in built["remediation"]:
-            print(f"  {r['type']}\t{r['entity']}\t{r['state']}\t{'neutralized' if r['neutralized'] else 'still to be treated as live'}"
+            print(f"  {shown(r['type'])}\t{shown(r['entity'])}\t{shown(r['state'])}\t{'neutralized' if r['neutralized'] else 'still to be treated as live'}"
                   + ("" if r["declared"] else "\t(state not declared in the source profile: add it)"))
     print("\ncandidate_incident_categories: " + (", ".join(built["candidate_incident_categories"]) or "none from the techniques"))
     if built["techniques"]:

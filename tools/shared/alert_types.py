@@ -124,10 +124,11 @@ def main():
     if a.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return
+    from source_profile import shown
     for x in out:
         flag = f"  no alert type fits: {x['unmapped_reason']}" if x["unmapped"] else ""
         merged = f"  (counts once for {', '.join(x['merged_ids'])})" if len(x["merged_ids"]) > 1 else ""
-        print(f"{x['id']}\t{x['type']}\t{x['entity']}\t{x['confidence']}{merged}{flag}")
+        print(f"{x['id']}\t{x['type']}\t{shown(x['entity'])}\t{x['confidence']}{merged}{flag}")
 
 
 if __name__ == "__main__":

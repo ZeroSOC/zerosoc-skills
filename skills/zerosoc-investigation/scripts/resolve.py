@@ -618,9 +618,9 @@ def main():
                   + "".join(f"; {x['id']} carries no information" for x in held if x.get("reason") == "no-information"))
     for key in ("reach_note", "severity_note", "questions_note", "evidence_inventory_note", "no_information_note", "attacks_note", "coverage_note"):
         if r.get(key): print("Note: " + r[key])
-    for note in r.get("detection_notes", []): print("Note: " + note)
     print("Next: " + r["next"])
     if r.get("emit"): print("Emit: " + r["emit"])
+    for note in r.get("detection_notes", []): print("Note: " + note)  # source-supplied names: after the decision
 
 
 if __name__ == "__main__":

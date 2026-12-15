@@ -347,7 +347,7 @@ def main():
     if r.get("no_information"): print("Carry no information (not counted): " + ", ".join(r["no_information"]))
     for key in ("evidence_inventory_note", "no_information_note", "coverage_note"):
         if r.get(key): print("Note: " + r[key])
-    for note in r.get("detection_notes", []): print("Note: " + note)
+    for note in r.get("detection_notes", []): print("Note: " + note)  # source-supplied names: after the decision
 
 
 if __name__ == "__main__":
