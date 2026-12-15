@@ -23,7 +23,7 @@ required_data_sources:
   - EDR / endpoint process telemetry
 status: draft
 ---
-<!-- generated from zerosoc-framework@d99b469cc1fa : 04-Playbooks/02-Investigation/06-identity_credential_attack.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@275a4c4490fe : 04-Playbooks/02-Investigation/06-identity_credential_attack.md — do not edit; regenerate with tools/build_references.py -->
 
 # 06-Identity & Credential Attack Investigation
 

@@ -21,7 +21,7 @@ required_data_sources:
   - Host-application logs for AI features
 status: draft
 ---
-<!-- generated from zerosoc-framework@d99b469cc1fa : 04-Playbooks/02-Investigation/15-ai_ml_system.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@275a4c4490fe : 04-Playbooks/02-Investigation/15-ai_ml_system.md — do not edit; regenerate with tools/build_references.py -->
 
 # 15-AI/ML System Attack Investigation
 

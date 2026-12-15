@@ -62,8 +62,10 @@ cites an entity the Benign one is "about" (or rests on as its "artifact"), one t
 itself in "about", "artifact" or "entity", and one its "covers" names by the observation's id or its
 alert's; it leaves one out only through "not_covering" with a reason. One reporting an approved exception
 ("exception") covers the alerts its "covers" names and every Malicious observation resting only on them and
-on evidence items ("ref" of an entity) no other alert cites, whatever "not_covering" says. An entity is named by any value
-"entities" holds for it (an account names a user, never the process that ran as it). A Benign observation
+on evidence items ("ref" of an entity) no other alert cites, whatever "not_covering" says. An entity is reached by its handle or an
+identifier "entities" holds for it (a hash, a directory id, a device id, an address), and a name reaches every
+entity carrying it, which "coverage_note" lists; a hash never reaches a name, and an account names a user,
+never the process that ran as it. A Benign observation
 about one asset or one identity covers nothing on another of its kind. A High one is covered only by a covering Benign observation at High, a Medium or
 Low one by covering Benign weights that add up to more than its own. "coverage" gives, for each Malicious
 observation that stands, what covers it and the rule as it applied. A "covered" mark the executor set is
@@ -74,9 +76,10 @@ The sum is the Malicious score of what stands minus the Benign score: Malicious 
 a Medium or High Malicious observation stands whatever the sum; Benign below 0, the standing Low ones
 listed as residual; neither at 0. The confidence is the sum without its sign, capped at High, or, where a
 standing Medium or High Malicious observation decides against the sum, the weight of those observations
-minus one ("confidence_notes" gives the sum). Observations
-that share an "artifact" on the same side count once, and so do alert observations of the same "alert_type"
-on the same "entity", and those of one alert of the source ("source_alert", from alert_types.py).
+minus one ("confidence_notes" gives the sum). Alert
+observations of the same "alert_type" on the same "entity" whose alerts' evidence cites the same entities count
+once, and so do those of one alert of the source ("source_alert", from alert_types.py); nothing else is
+folded, each answer being recorded once when it is written.
 No clock closes a Case. When neither side is proven, the outcome is "Neither proven" while the
 executor still has a discriminating query it can run. "no_query_left" says it has none, and
 "budget_exhausted" that the Case's budget allows none: the rule is then applied to the evidence at hand,
@@ -95,8 +98,8 @@ one such question.
 Prints the score
 of each side, which side is proven, the verdict and confidence to record, the residual observations, the
 questions of a held Case, and the next step; with --json also "counted": per side, the ids of the observations standing (not
-retracted) and of those the score counts, once the ones that carry no information are set aside and one alert
-type on one entity, or one artifact, counts once; a Note quotes it rather than recounting. "scoring" says how
+retracted) and of those the score counts, once the ones that carry no information are set aside and an alert
+repeated on one entity and the same evidence counts once; a Note quotes it rather than recounting. "scoring" says how
 each standing observation entered its side's score, in ledger order: "weight" and "confidence" where it is
 counted (the weights of a side add up to its score; "capped_by_alert" where the alert it restates capped it,
 "counts_for" the observations counted as this one), else "reason": "covered", "no-information", "same-evidence" or
@@ -143,8 +146,8 @@ try:
 except ImportError:
     decision_notes = neutralized = techniques_of = None
 
-from coverage import (W, aliases, alerts_citing, cited as cited_by, covered as is_covered, exception_scope, exclusions,  # one rule at both gates
-                      explained_at, names_of, rests_on, same_scope, scopes_of)
+from coverage import (W, Inventory, covered as is_covered, exception_scope, exclusions,  # one rule at both gates
+                      explained_at, names_of, rests_on, same_scope)
 from sum_rule import decide as decide_sum
 
 LEVELS = ["Low", "Medium", "High"]
@@ -182,25 +185,28 @@ def techniques(ledger, standing):
     return {"shown": shown, "recorded": recorded, "untraced": untraced}
 
 
-def _once_keys(f):
-    """What makes two observations the same observation: one alert type on one entity, one alert of the
-    source ("source_alert"), or one artifact."""
+def _once_keys(f, evidence=None):
+    """What makes two observations the same observation: an alert repeated on one entity and the same
+    evidence (`evidence` gives what an alert observation's evidence cites, where the ledger lists its
+    entities), one alert of the source ("source_alert"), or the restatements of one alert. Observations that
+    share an "artifact" are not folded: each answer is recorded once when it is written."""
     keys = []
     if f.get("alert_type") and f.get("entity"):
-        keys.append((f["side"], "alert", str(f["alert_type"]).strip().lower(), str(f["entity"]).strip().lower()))
+        keys.append((f["side"], "alert", str(f["alert_type"]).strip().lower(), str(f["entity"]).strip().lower(),
+                     evidence(f) if evidence else None))
     if f.get("alert_type") and str(f.get("source_alert") or "").strip():
         keys.append((f["side"], "source", str(f["source_alert"]).strip().lower()))
-    if not keys and f.get("artifact"):
-        keys.append((f["side"], "artifact", f["artifact"]))
+    if not keys and f.get("_alert"):
+        keys.append((f["side"], "restates", f["_alert"]))
     return keys
 
 
-def dedupe(observations, folded=None):
+def dedupe(observations, folded=None, evidence=None):
     """One observation per once-key, at the highest confidence of those it stands for; `folded`, when
     given, is filled with each observation set aside and the one it counts as."""
     seen, out = {}, []
     for f in observations:
-        keys = _once_keys(f)
+        keys = _once_keys(f, evidence)
         held = next((seen[k] for k in keys if k in seen), None)
         if held is not None:
             if W[f["confidence"]] > W[held["confidence"]]:
@@ -357,8 +363,6 @@ def as_alerts(observations, ledger, empty):
         g = dict(f, confidence=min(f["confidence"], cap, key=W.__getitem__), _alert=alert)
         if alert in typed:
             g.update(alert_type=typed[alert]["alert_type"], entity=typed[alert]["entity"])
-        else:
-            g["artifact"] = "alert:" + alert
         out.append(g)
     return out
 
@@ -420,26 +424,22 @@ def links(active, ledger, empty, folded, notes):
     its alert's; it leaves one out only through "not_covering", with a reason, and covers nothing on an asset
     or an identity it is not about. The arithmetic is the coverage arithmetic, per observation."""
     entities = ledger.get("entities") or []
-    citing, alias = alerts_citing(entities), aliases(entities)
-    scopes = scopes_of(entities)
+    inventory = Inventory(entities)
     owner, _ = alert_index(ledger)
     ids_of = {}
     for i, a in owner.items():
         ids_of.setdefault(a, set()).add(i)
 
-    def expand(values):
-        return set().union(*(alias.get(v, {v}) for v in values)) if values else set()
-
     ben = [f for f in active if f["side"] == "Benign"]
     reach = {}
     for b in ben:
-        names = expand(names_of(b))
-        cited = set().union(*(citing.get(v, set()) for v in names)) if names else set()
+        keys = inventory.reached(names_of(b), b["id"], notes)
+        cited = inventory.alerts(keys)
         excluded = exclusions(b, notes)
         if b.get("exception") and excluded:  # what an approved exception matched is not narrowed
             notes.append(f"{b['id']} reports the approved exception {b['exception']}: its exclusions are ignored")
             excluded = set()
-        reach[b["id"]] = (names, cited | {str(x) for x in b.get("covers") or []}, excluded)
+        reach[b["id"]] = (keys, cited | {str(x) for x in b.get("covers") or []}, excluded)
     excepting = {b["id"]: s for b in ben if (s := exception_scope(b, owner, entities))}
     out = {}
     for m in active:
@@ -448,14 +448,14 @@ def links(active, ledger, empty, folded, notes):
         # the alert it is or restates, if any: what that alert's evidence cites is what it names
         alert = m.get("_alert") or (owner.get(str(alert_bound(m, owner, empty))) if owner else None)
         ids = {str(m["id"]), *(x for x, into in folded.items() if into == m["id"]), *ids_of.get(alert, ())}
-        names = expand(names_of(m, ("entity",)))
+        names = inventory.reached(names_of(m, ("entity",)), m["id"], notes)
         # an observation about one asset or one identity covers nothing on another
-        scope = cited_by(scopes, ids) | names
+        scope = inventory.cited_by(ids) | names
         refs = no_information.informative(m, empty)
         covering = [b for b in ben if not ids & reach[b["id"]][2]
                     and (ids & reach[b["id"]][1] or names & reach[b["id"]][0]
                          or (b["id"] in excepting and rests_on(refs, excepting[b["id"]])))
-                    and same_scope(reach[b["id"]][0], scope, scopes)]
+                    and same_scope(reach[b["id"]][0], scope, inventory)]
         ok, rule = is_covered(m["confidence"], covering)
         out[m["id"]] = {"observation": m["id"], "confidence": m["confidence"], "covered": ok,
                         "covering": [b["id"] for b in covering], "rule": rule, "explained_at": explained_at(covering)}
@@ -471,7 +471,11 @@ def resolve(ledger):
     weightless = [f for f in standing if no_information.carries_nothing(f, empty)]
     aligned = as_alerts([f for f in standing if f not in weightless], ledger, empty)
     folded = {}
-    active = dedupe(aligned, folded)
+    # an alert repeated on one entity and the same evidence counts once: what its evidence cites, where the
+    # ledger lists the entities, tells a repeat from another alert of the type
+    inventory = Inventory(ledger.get("entities")) if ledger.get("entities") else None
+    evidence = (lambda f: frozenset(inventory.cited_by(f.get("event_refs") or []))) if inventory else None
+    active = dedupe(aligned, folded, evidence)
     # a Malicious observation the Benign explanation accounts for leaves the count: the sum and the
     # verdict's confidence rest on what the explanation leaves standing
     ben = [f for f in active if f["side"] == "Benign"]
