@@ -1377,9 +1377,10 @@ class ProcessChain(unittest.TestCase):
         self.assertIn("  $ cmd.exe /c vssadmin delete shadows /all", text)
 
     def test_an_unplaced_encoded_command_names_its_decoded_script(self):
-        encoded = "powershell.exe -EncodedCommand " + "A" * 60
+        import base64
+        encoded = "powershell.exe -EncodedCommand " + base64.b64encode("Get-Process | Sort-Object CPU".encode("utf-16-le")).decode()
         built = chain.build([self.row(12, None, name="powershell.exe", command_line=encoded,
-                                      decoded_command="Get-Process")])
+                                      decoded_command="Get-Process | Sort-Object CPU")])
         text = chain.as_text(built)
         self.assertIn("  $ powershell.exe -EncodedCommand \u2039encoded: D1\u203a", text)
         self.assertIn("  decoded: D1", text)
@@ -1789,6 +1790,44 @@ class SourceTextPrintsNoLineOfItsOwn(unittest.TestCase):
         self.assertFalse(any(l.lstrip().startswith("[telemetry]") for l in text.splitlines()))
         kept = json.loads(json.dumps(chain.as_ocsf(chain.as_json(built, alerts), PRODUCT)))
         self.assertEqual(chain.from_ocsf(kept)["anomalies"], chain.as_json(built, alerts)["anomalies"])
+
+
+class ChainParsesWhatAnIntruderShapes(unittest.TestCase):
+    """GHSA-ggj6: a chain deeper than the interpreter's stack, and a command line with two encoded payloads."""
+
+    def test_a_deep_chain_is_built_rendered_and_kept(self):
+        import base64 as b64
+        from datetime import datetime, timedelta, timezone
+        start, depth = datetime(2026, 9, 13, tzinfo=timezone.utc), 3000
+        at = lambda n: (start + timedelta(seconds=n)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows = [{"type": "process", "name": "sh", "pid": 1000 + n, "created": at(n), "device": "lnx-01", "alert_ids": ["A"],
+                 **({"parent_pid": 999 + n, "parent_created": at(n - 1)} if n else {})} for n in range(depth)]
+        built = chain.build(rows)
+        graph = chain.as_json(built)
+        self.assertEqual(len(graph["processes"]), depth)
+        text = chain.render(graph)
+        self.assertIn(f"[depth {depth}] sh {999 + depth}", text)
+        self.assertLess(max(len(line) for line in text.splitlines()), 200, "the indentation stops growing")
+        kept = json.loads(json.dumps(chain.as_ocsf(graph, PRODUCT)))
+        self.assertEqual(len(chain.from_ocsf(kept)["processes"]), depth)
+
+    def test_only_the_token_that_was_decoded_is_shown_as_the_script(self):
+        import base64 as b64
+        benign = "Get-Date"
+        enc = lambda text: b64.b64encode(text.encode("utf-16-le")).decode()
+        line = f"powershell -enc {enc(benign)} ; powershell -enc {enc('IEX (New-Object Net.WebClient).DownloadString(1)')}"
+        rows = [{"type": "process", "name": "cmd.exe", "pid": 7, "created": "2026-09-13T12:00:00Z", "device": "ws-01",
+                 "alert_ids": ["A"], "command_line": line, "decoded_command": benign}]
+        text = chain.as_text(chain.build(rows))
+        self.assertNotIn("‹encoded: D1›", text, "the payload the source did not decode is never shown as its script")
+        self.assertIn("‹encoded, not matched to D1›", text)
+        benign = "Get-ChildItem -Path C:\\Users -Recurse | Select-Object -First 10"
+        rows[0].update(command_line=line.replace(line.split()[2], enc(benign)), decoded_command=benign)
+        text = chain.as_text(chain.build(rows))
+        self.assertEqual(text.count("‹encoded: D1›"), 1)
+        self.assertIn("‹encoded, not decoded›", text)
+        two = [dict(rows[0]), dict(rows[0], decoded_command="Get-Process")]
+        self.assertIn("different decoded commands", " ".join(chain.build(two)["anomalies"]))
 
 
 class ChainKeptAsEvents(unittest.TestCase):
@@ -2359,12 +2398,24 @@ class AutonomyMatrix(unittest.TestCase):
     def test_an_identity_action_on_a_hosts_own_identity_is_not_selected(self):
         # live: a confirmed Incident named the computer account a scheduled task ran under, and an executor
         # asked a person to approve disabling it (Incident Response §1, §2.1)
-        for target in ("VWIN01$", "SYSTEM", "NT AUTHORITY\\NETWORK SERVICE", "Administrators"):
+        for target in ("SYSTEM", "NT AUTHORITY\\NETWORK SERVICE", "Administrators"):
             for preset in auto.IDENTITY_ACTIONS:
                 r = auto.classify(f"{preset} {target}", "High", impact="High", preset=preset, target=target)
                 self.assertEqual(r["tier"], "not selected", (preset, target))
                 self.assertIn("isolate", r["instead"])
                 self.assertNotIn("presentation_payload", r, "never sent for approval")
+
+    def test_a_name_ending_in_a_dollar_is_no_host_until_the_directory_says_so(self):
+        """GHSA-ggj6: a user account hidden by the suffix stayed enabled, with nothing on the Case."""
+        for preset in auto.IDENTITY_ACTIONS:
+            r = auto.classify(f"{preset} CONTOSO\\helpdesk$", "High", impact="High", preset=preset, target="CONTOSO\\helpdesk$")
+            self.assertEqual(r["tier"], self.APPROVAL, preset)
+            self.assertIn("kind-not-stated", [x["kind"] for x in r["approval_reasons"]], preset)
+            self.assertEqual(auto.classify(f"{preset} VWIN01$", "High", impact="High", preset=preset, target="VWIN01$",
+                                           target_kind="host")["tier"], "not selected", preset)
+        person = auto.classify("disable helpdesk$", "High", impact="High", preset="disable-user-identity",
+                               target="helpdesk$", target_kind="person")
+        self.assertNotIn("kind-not-stated", [x["kind"] for x in person["approval_reasons"]])
 
     def test_a_stated_kind_wins_over_what_the_name_states(self):
         r = auto.classify("disable svc$", "High", impact="Medium", preset="disable-service-identity", target="svc$", target_kind="service")

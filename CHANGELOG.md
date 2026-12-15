@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.7.8 (2026-12-15) — conforms to zerosoc-framework@d99b469
+
+Security fix for GHSA-ggj6-92v6-6j7v: three parser and classification faults that could hide an account,
+a process chain or an encoded payload.
+
+- **A name ending in `$` is no host until the directory says so** (`autonomy.py`, response step 1). A
+  host's own identity is read from `--target-kind host`; only a built-in principal's name is read as one.
+  An identity action on a name ending in `$` without `--target-kind` requires approval (`kind-not-stated`):
+  a directory accepts a user account with that suffix.
+- **Deep chains** (`process_chain.py`). The chain is walked and rendered iteratively, so a chain deeper
+  than the interpreter's stack is built, rendered and kept. The indentation stops growing at depth 32, and
+  a deeper line names its depth instead.
+- **One token per decoded script** (`process_chain.py`). Only a token shown to decode to the script is
+  labelled as that script. Another encoded token is marked as not decoded, or as not matched to the script
+  where no token is shown to decode to it. Rows that report different decoded commands for one process
+  raise an anomaly.
+
 ## v0.7.7 (2026-12-15) — conforms to zerosoc-framework@d99b469
 
 Security fix for GHSA-gqp3-c5p2-252f: two paths applied a response action without the approval the

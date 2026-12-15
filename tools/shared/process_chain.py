@@ -53,7 +53,7 @@ Process rows carry "pid", "created", "parent_pid", "parent_created", "parent_nam
 - A row without a device, PID or creation time is unplaced: listed, never linked.
 - Conflicting parents for one process and a child created before its parent are reported as anomalies.
 """
-import argparse, json, os, re, sys
+import argparse, base64, binascii, json, os, re, sys
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -208,6 +208,12 @@ def build(rows, telemetry=None, columns=None):
         for key in ATTRS:
             if row.get(key) not in (None, "") and key not in node["attrs"]:
                 node["attrs"][key] = row[key]
+        decoded = row.get("decoded_command")
+        if decoded not in (None, "") and str(decoded).strip() != str(node["attrs"]["decoded_command"]).strip():
+            said = (f"{shown(device)} {shown(pid)}: rows report different decoded commands; the chain shows the "
+                    "first, the evidence rows hold the others")
+            if said not in anomalies:
+                anomalies.append(said)
         ppid = _pid(row.get("parent_pid"))
         if ppid is None:
             continue
@@ -326,18 +332,15 @@ def _ms(node):
 def _walk(chain):
     """Every node once, devices in order and each tree depth first, children oldest first."""
     seen, out = set(), []
-
-    def visit(node):
-        if id(node) in seen:
-            return
-        seen.add(id(node))
-        out.append(node)
-        for child in sorted(node["children"], key=_key):
-            visit(child)
-
     for d in chain["devices"]:
-        for root in sorted(d["roots"], key=_key):
-            visit(root)
+        stack = sorted(d["roots"], key=_key, reverse=True)  # iterative: a chain may be deeper than the stack
+        while stack:
+            node = stack.pop()
+            if id(node) in seen:
+                continue
+            seen.add(id(node))
+            out.append(node)
+            stack.extend(sorted(node["children"], key=_key, reverse=True))
     return out
 
 
@@ -905,11 +908,40 @@ def _short(value, limit):
     return shown(text if not limit or len(text) <= limit else text[:limit - 1] + "…", limit=0)
 
 
-def _command(line, script_uid):
-    """A command line with its encoded payload replaced by the script it decodes to."""
+def _decodes_to(token, content, rounds=8):
+    """Whether the encoded token decodes, in one or more layers, to the script's content."""
+    want = " ".join(str(content).split())
+    for _ in range(rounds):
+        try:
+            raw = base64.b64decode(token, validate=True)
+        except (binascii.Error, ValueError):
+            return False
+        for encoding in ("utf-16-le", "utf-8"):
+            try:
+                text = raw.decode(encoding)
+            except UnicodeDecodeError:
+                continue
+            if " ".join(text.split()) == want:
+                return True
+            if ENCODED.match(text.strip()):
+                token = text.strip()
+                break
+        else:
+            return False
+    return False
+
+
+def _command(line, script_uid, content=None):
+    """A command line with its encoded payload replaced by the script it decodes to. Only a token shown to
+    decode to that script is replaced; where one is, any other encoded token is marked as not decoded, and
+    where none is, every encoded token is marked as not matched to it: never shown as the same script."""
     if not script_uid:
         return line
-    return " ".join(f"‹encoded: {script_uid}›" if ENCODED.match(token) else token for token in str(line).split())
+    tokens = str(line).split()
+    matched = {t for t in tokens if ENCODED.match(t) and content is not None and _decodes_to(t, content)}
+    other = "‹encoded, not decoded›" if matched else f"‹encoded, not matched to {script_uid}›"
+    return " ".join((f"‹encoded: {script_uid}›" if token in matched else other) if ENCODED.match(token) else token
+                    for token in tokens)
 
 
 def _header(s):
@@ -917,6 +949,10 @@ def _header(s):
             f"({s['from_the_evidence']} from {s['process_rows']} evidence rows"
             + (f", {s['from_telemetry']} from telemetry" if s["from_telemetry"] else "")
             + f"); {s['lineage_gaps']} lineage gaps, {s['unplaced']} unplaced, {s['anomalies']} anomalies")
+
+
+DEEP = 32
+"""The indentation stops growing here: a deeper process names its depth instead."""
 
 
 def render(graph, width=WIDTH):
@@ -929,13 +965,15 @@ def render(graph, width=WIDTH):
         out += [f"  {a['label']:<4} {a['alert_id']}" + (f"  {shown(a['title'])}" if a.get("title") else "") for a in graph["alerts"]]
     nodes = {p["uid"]: p for p in graph["processes"]}
     gaps = {g["uid"]: g for g in graph["gaps"]}
+    contents = {s["uid"]: s["script_content"] for s in graph["scripts"]}
     children = {}
     for p in graph["processes"]:
         if p["parent_process"]:
             children.setdefault(p["parent_process"]["uid"], []).append(p["uid"])
 
     def line(uid, depth):
-        pad = "  " * depth
+        """One process's lines; returns its children, oldest first."""
+        pad = "  " * depth if depth <= DEEP else "  " * DEEP + f"[depth {depth}] "
         if uid in gaps:
             g = gaps[uid]
             out.append(f"{pad}[gap] {shown(g['name']) or '(unnamed)'} {shown(g['pid'])} {_started(g['created'])}: {g['reason']}")
@@ -949,20 +987,20 @@ def render(graph, width=WIDTH):
             else:
                 cited = " ".join(label.get(a, a) for a in sorted(p["alert_ids"], key=lambda a: int(label.get(a, "A0")[1:])))
                 out.append(f"{pad}{name}{also} {shown(p['pid'])} {_started(p['created'])} {'/'.join(p.get('verdicts') or []) or '-'}  alerts: {cited}")
-            _ran(out, p, pad, width)
+            _ran(out, p, pad, width, contents)
             attrs = p.get("attributes") or {}
             state = " ".join(shown(attrs[k]) for k in ("remediation_status", "detection_status") if attrs.get(k))
             if state:
                 out.append(f"{pad}  state: {state}")
             kids = children.get(uid, [])
-        ordered = sorted(kids, key=lambda k: (nodes.get(k) or gaps.get(k) or {}).get("created_time") or 0)
-        for kid in ordered:
-            line(kid, depth + 1)
+        return sorted(kids, key=lambda k: (nodes.get(k) or gaps.get(k) or {}).get("created_time") or 0)
 
     for d in graph["devices"]:
         out.append(shown(d["device"]))
-        for root in d["roots"]:
-            line(root, 1)
+        stack = [(root, 1) for root in reversed(d["roots"])]  # iterative: a chain may be deeper than the stack
+        while stack:
+            uid, depth = stack.pop()
+            stack.extend((kid, depth + 1) for kid in reversed(line(uid, depth)))
     unplaced = {f"unplaced:{n}": u for n, u in enumerate(graph["unplaced"], 1)}
     if graph["scripts"]:
         out.append("scripts:")
@@ -974,7 +1012,7 @@ def render(graph, width=WIDTH):
             out += [f"      | {shown(text, limit=0)}" for text in script["script_content"].splitlines()]
     for u in graph["unplaced"]:
         out.append(f"unplaced: {shown(u.get('name')) or '(unnamed)'} {shown(u.get('pid'))} missing {', '.join(u['missing'])}")
-        _ran(out, u, "", width)
+        _ran(out, u, "", width, contents)
     out += [f"anomaly: {a}" for a in graph["anomalies"]]
     return "\n".join(out)
 
@@ -985,10 +1023,11 @@ def _started(created):
     return f"started {created}" if created else "-"
 
 
-def _ran(out, p, pad, width):
+def _ran(out, p, pad, width, scripts=None):
     """Every command line a process was seen with, its encoded payload replaced by the script it decodes to."""
     for cmd in p.get("cmd_lines") or ([p["cmd_line"]] if p.get("cmd_line") else []):
-        out.append(f"{pad}  $ {_short(_command(cmd, p.get('script_uid')), width)}")
+        content = (scripts or {}).get(p.get("script_uid"))
+        out.append(f"{pad}  $ {_short(_command(cmd, p.get('script_uid'), content), width)}")
     if p.get("script_uid"):
         rounds = p.get("decode_rounds")
         layers = f" ({rounds} layers of encoding{', still encoded' if p.get('decode_capped') else ''})" if rounds else ""

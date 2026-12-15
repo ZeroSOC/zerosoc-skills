@@ -3,7 +3,7 @@ name: zerosoc-response
 description: Respond to a confirmed Incident under the ZeroSOC Framework (Phase 3). Confirms scope and category from the Investigation to Response contract, selects the containment actions every category uses and those of the Incident Category's response playbook, decides each under the autonomy matrix from the Case's confidence, the Incident's Impact and the action's own impact (applied without approval or requires approval, with the presentation payload for approvals), then eradicates, recovers, handles NIS2 and DORA notification deadlines and passes the Case to post-incident activity. Use when a Case is a confirmed Incident (verdict True Positive at severity Low or above) with an Investigation Note.
 license: Apache-2.0
 metadata:
-  version: "0.7.7"
+  version: "0.7.8"
   framework: "zerosoc-framework@d99b469 (2026-12-15)"
   status: draft
   author: ZeroSOC
@@ -66,7 +66,8 @@ does not carry.
    system's built-in principal such as `SYSTEM`; OCSF's User of type System). An identity action is
    selected only for a person's account or a service identity the Case shows was used or exposed; a host's
    own identity is in the scope because something ran under it: disabling it would take the host off its
-   directory and stop every service of the host, so the host is isolated instead. Scope
+   directory and stop every service of the host, so the host is isolated instead. Read which it is from
+   the directory record, never from the name: a user account can end in `$` like a computer account. Scope
    that expands during the response is recorded on the Case, a technique it reveals joins the Case's
    `attacks`, and the actions are re-selected for the new entities.
 2. **Regulatory clock.** If the Incident is `significant`, the

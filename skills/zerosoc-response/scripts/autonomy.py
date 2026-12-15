@@ -58,8 +58,10 @@ confirmed scope (preset mass-credential-reset), requires approval and is given n
 An identity action (suspending sessions, disabling an identity) targets a person's account or a service
 identity. On a host's own identity (the computer account a directory gives a joined
 device, an operating system's built-in principal such as SYSTEM) it is **not selected**: the host is
-contained instead, by isolating it. `--target-kind` states what the target is; without it the name is read
-for what it states (a trailing `$`, a built-in principal). A target not selected exits 1.
+contained instead, by isolating it. `--target-kind` states what the target is, from the directory record;
+without it only a built-in principal's name is read as a host's. A name ending in `$` is not: a directory
+accepts a user account with that suffix, a known way to hide one, so an identity action on it without
+`--target-kind` requires approval. A target not selected exits 1.
 
 Output: `tier`, which is "applied without approval", "requires approval" or "not selected"; the three
 inputs as read (`confidence`, `incident_impact`, `action_impact` with `action_impact_basis`); `cell`, the
@@ -67,7 +69,7 @@ matrix cell for the action's impact and the Incident's Impact ("Low or above", "
 "requires approval"; null where the Impact is not assessed or the action is outside the matrix);
 `matrix_entry`, the sentences that decide it; `approval_reasons`, each with a `kind` (`matrix`: the
 action's impact, the Incident's Impact and the confidence; `proportionality`; `grant-limit`;
-`reserved-class`; `impact-not-assessed`; `safety-function`; `eradication-or-recovery`) and its `reason`;
+`reserved-class`; `impact-not-assessed`; `safety-function`; `eradication-or-recovery`; `kind-not-stated`) and its `reason`;
 and, when approval is required, the five-part presentation payload to fill in,
 whose third part states those reasons.
 """
@@ -175,15 +177,19 @@ BUILT_IN_PRINCIPALS = ("system", "localsystem", "local service", "network servic
 
 
 def identity_kind(target, stated=None):
-    """person / service / host as stated, else "host" where the name itself states it, else None."""
+    """person / service / host as stated, else "host" for a built-in principal's name, else None. A name
+    ending in `$` is not read as a host's: a user account can carry the suffix."""
     if stated:
         return stated
     folded = (target or "").strip().casefold()
-    if not folded:
-        return None
-    if folded.endswith("$") or folded.rsplit("\\", 1)[-1] in BUILT_IN_PRINCIPALS:
+    if folded and folded.rsplit("\\", 1)[-1] in BUILT_IN_PRINCIPALS:
         return "host"
     return None
+
+
+def computer_account_name(target):
+    """A name ending in `$`: a computer account, or a user account hidden by the suffix."""
+    return (target or "").strip().endswith("$")
 
 
 def yn(v):
@@ -256,6 +262,9 @@ def classify(action, confidence, *, impact=None, preset=None, action_impact=None
                     reasons.append(("matrix", f"the organization's stricter cell for {read} is "
                                               + ("requires approval" if asked is None else at_confidence(asked)[3:])
                                               + f"; the Case's confidence is {confidence}"))
+        if preset in IDENTITY_ACTIONS and kind is None and computer_account_name(target):
+            reasons.append(("kind-not-stated", f"{target} ends in $: a host's own identity, or a user account hidden by "
+                                               "the suffix; the directory record says which (--target-kind)"))
         if safety_function:
             reasons.append(("safety-function", "the action stops a safety function, which is never stopped without approval"))
         if reserved_class:
