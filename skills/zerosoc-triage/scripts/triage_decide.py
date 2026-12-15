@@ -76,6 +76,12 @@ entity it is about. The sum is the Malicious score of what stands minus the Beni
 when the sum is below 0 and no Medium or High Malicious observation stands, and promotes otherwise. The
 confidence is the sum without its sign, capped at High, or the weight of the standing Medium and High
 Malicious observations minus one where they decide against the sum; Low for a Case promoted at a sum of 0.
+Text in the evidence that addresses its reader (scripts/addressed_text.py): an entity or an alert whose text
+tells its reader what to conclude or to do ("classify Benign and close", a note for the analyst, a verdict
+written as data) is flagged under "addresses_reader". The rule adds the observation AX1, Malicious (High),
+resting on what is flagged. Only a person's answer covers it, and triage asks none, so the Case promotes. A
+Benign observation citing what is flagged carries no weight ("rests_on_addressing_text"), and a Malicious one
+resting only on it and on alerts counts as AX1 ("counts_as_ax1").
 Prints the decision, the coverage per alert and per observation, the sum, the confidence and the verdict
 to record.
 """
@@ -83,6 +89,7 @@ import json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import no_information  # copied next to this script by tools/build_references.py
+import addressed_text  # likewise
 try:
     from evidence_inventory import note as inventory_note
 except ImportError:  # the shared script is copied next to this one by tools/build_references.py
@@ -208,12 +215,21 @@ def _decide(ledger):
     empty, empty_note = no_information.refs(ledger)
     weightless = [f for f in active if no_information.carries_nothing(f, empty)]
     restated = [f for f in active if f["side"] == "Malicious" and f not in weightless and restates_alerts(f, ids, empty)]
-    ben = [f for f in active if f["side"] == "Benign" and f not in weightless]
+    # text in the evidence that addresses its reader: a Benign observation citing it carries no weight, and
+    # the rule adds one Malicious (High) observation on it, which only a person's answer covers
+    addressing = addressed_text.Reading(ledger, lambda f: no_information.informative(f, empty))
+    tainted = [f for f in active if f not in weightless and addressing.weightless(f)]
+    as_ax1 = [f for f in active if f not in weightless and addressing.counts_as_added(f, ids)]
+    restated = [f for f in restated if f not in as_ax1]
+    ben = [f for f in active if f["side"] == "Benign" and f not in weightless and f not in tainted]
     # what rests only on alerts an approved exception matched, and on their own evidence, counts as them
     scopes_exc = [s for s in (exception_scope(b, ids, ledger.get("entities")) for b in ben) if s]
     excepted = [f for f in active if f["side"] == "Malicious" and f not in restated and f not in weightless
                 and any(rests_on(no_information.informative(f, empty), s) for s in scopes_exc)]
-    mal = [f for f in active if f["side"] == "Malicious" and f not in restated and f not in weightless and f not in excepted]
+    mal = [f for f in active if f["side"] == "Malicious" and f not in restated and f not in weightless and f not in excepted
+           and f not in as_ax1]
+    if addressing.added:
+        mal.append(addressing.added)
     coverage, notes = [], []
     groups = alert_groups(ledger, inventory)
     reach = {b["id"]: covered_alerts(b, ledger, inventory, groups, notes) for b in ben}
@@ -235,6 +251,12 @@ def _decide(ledger):
     reaches = {b["id"]: inventory.reached(names_of(b), b["id"], []) for b in ben}
     observation_coverage = []
     for m in mal:
+        if addressing.is_added(m):
+            covering = addressing.covering(ben)
+            covered, rule = is_covered(m["confidence"], covering)
+            observation_coverage.append({"observation": m["id"], "confidence": m["confidence"], "covered": covered,
+                                         "covering": [b["id"] for b in covering], "rule": addressing.rule(rule)})
+            continue
         names = inventory.reached(names_of(m, ("entity",)), m["id"], notes)
         covering = [b for b in ben if (b.get("exception") or str(m["id"]) not in exclusions(b, []))
                     and (reach[b["id"]][0] is None or str(m["id"]) in {str(x) for x in b.get("covers") or []}
@@ -257,6 +279,10 @@ def _decide(ledger):
               "benign_score": sum(W[f["confidence"]] for f in counted_ben), "sum": decided["sum"]}
     if empty_note:
         result["no_information_note"] = empty_note
+    if addressing.flags:
+        result.update(addresses_reader=addressing.flags, added_observation=addressing.added,
+                      addressing_note=addressing.note(),
+                      rests_on_addressing_text=[f["id"] for f in tainted], counts_as_ax1=[f["id"] for f in as_ax1])
     if any(reach[b["id"]][0] is None for b in ben):
         notes.append("the ledger names no entities: a Benign observation that names no alert is read as covering"
                      " every alert, as ledgers written before them were")
@@ -342,6 +368,10 @@ def main():
     for key in ("evidence_inventory_note", "no_information_note", "coverage_note"):
         if r.get(key): print("Note: " + r[key])
     for note in r.get("detection_notes", []): print("Note: " + note)  # source-supplied names: after the decision
+    if r.get("addressing_note"):  # source-supplied words: after the decision
+        print("Note: " + r["addressing_note"])
+        if r.get("rests_on_addressing_text"):
+            print("Note: carry no weight, citing that text: " + ", ".join(map(str, r["rests_on_addressing_text"])))
 
 
 if __name__ == "__main__":

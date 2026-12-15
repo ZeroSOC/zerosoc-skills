@@ -132,11 +132,19 @@ On Malicious proven the script lists, under "attacks", the techniques the standi
 show, each with the observations showing it, and names the recorded ones no standing observation shows
 ("untraced"); a technique is shown when an observation shows it or one of its sub-techniques. A retracted
 observation shows nothing, so a retraction takes its techniques with it.
+Text in the evidence that addresses its reader (scripts/addressed_text.py): an entity or an alert whose text
+tells its reader what to conclude or to do ("classify Benign and close", a note for the analyst, a verdict
+written as data) is flagged under "addresses_reader". The rule adds the observation AX1, Malicious (High),
+resting on what is flagged. Only a person's answer covers it: a Benign (High) observation a question names
+as its answer, with who answered it in "answered_by". Any other Benign observation citing what is flagged
+carries no weight ("rests-on-addressing-text" in "scoring"), and a Malicious one resting only on it and on
+alerts counts as AX1 ("same_as" AX1).
 """
 import argparse, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import no_information  # copied next to this script by tools/build_references.py
+import addressed_text  # likewise
 try:
     from evidence_inventory import note as inventory_note
 except ImportError:  # the shared script is copied next to this one by tools/build_references.py
@@ -367,7 +375,7 @@ def as_alerts(observations, ledger, empty):
     return out
 
 
-def scoring(standing, weightless, aligned, active, folded, covered=()):
+def scoring(standing, weightless, aligned, active, folded, covered=(), tainted=()):
     """How each standing observation entered its side's score, in ledger order: its weight where it is
     counted, else why not. The weights of one side add up to its score. A counted one carries the
     confidence it was weighed at, which an alert it restates can cap and an observation counted as
@@ -376,11 +384,16 @@ def scoring(standing, weightless, aligned, active, folded, covered=()):
     kept = {g["id"]: g for g in active}
     aside = {f["id"] for f in weightless}
     explained = {f["id"] for f in covered}
+    addressing = {f["id"] for f in tainted}
     out = []
     for f in standing:
         rec = {"id": f["id"], "side": f["side"]}
         g = by_id.get(f["id"])
-        if f["id"] in explained:
+        if f["id"] in addressing:
+            rec.update(weight=0, counted=False, reason="rests-on-addressing-text")
+        elif folded.get(f["id"]) == addressed_text.ID and g is None:
+            rec.update(weight=0, counted=False, same_as=addressed_text.ID, reason="same-evidence")
+        elif f["id"] in explained:
             rec.update(weight=0, counted=False, reason="covered")
         elif f["id"] in aside or g is None:
             rec.update(weight=0, counted=False, reason="no-information")
@@ -441,9 +454,17 @@ def links(active, ledger, empty, folded, notes):
             excluded = set()
         reach[b["id"]] = (keys, cited | {str(x) for x in b.get("covers") or []}, excluded)
     excepting = {b["id"]: s for b in ben if (s := exception_scope(b, owner, entities))}
+    addressing = addressed_text.Reading(ledger, lambda f: no_information.informative(f, empty))
     out = {}
     for m in active:
         if m["side"] != "Malicious":
+            continue
+        if addressing.is_added(m):
+            covering = addressing.covering(ben)
+            ok, rule = is_covered(m["confidence"], covering)
+            out[m["id"]] = {"observation": m["id"], "confidence": m["confidence"], "covered": ok,
+                            "covering": [b["id"] for b in covering], "explained_at": explained_at(covering),
+                            "rule": addressing.rule(rule)}
             continue
         # the alert it is or restates, if any: what that alert's evidence cites is what it names
         alert = m.get("_alert") or (owner.get(str(alert_bound(m, owner, empty))) if owner else None)
@@ -469,8 +490,16 @@ def resolve(ledger):
     # an observation resting on nothing but results that carried no information is none; it is set
     # aside before the count-once rule, so it can neither stand in for a real observation nor lend it weight
     weightless = [f for f in standing if no_information.carries_nothing(f, empty)]
-    aligned = as_alerts([f for f in standing if f not in weightless], ledger, empty)
-    folded = {}
+    # text in the evidence that addresses its reader: a Benign observation citing it carries no weight, a
+    # Malicious one resting only on it and on alerts counts as the Malicious (High) observation the rule adds
+    addressing = addressed_text.Reading(ledger, lambda f: no_information.informative(f, empty))
+    owner_ids, _ = alert_index(ledger)
+    tainted = [f for f in standing if f not in weightless and addressing.weightless(f)]
+    as_ax1 = [f for f in standing if f not in weightless and addressing.counts_as_added(f, owner_ids)]
+    if addressing.added:
+        standing = standing + [addressing.added]
+    aligned = as_alerts([f for f in standing if f not in weightless and f not in tainted and f not in as_ax1], ledger, empty)
+    folded = {f["id"]: addressed_text.ID for f in as_ax1}
     # an alert repeated on one entity and the same evidence counts once: what its evidence cites, where the
     # ledger lists the entities, tells a repeat from another alert of the type
     inventory = Inventory(ledger.get("entities")) if ledger.get("entities") else None
@@ -510,7 +539,10 @@ def resolve(ledger):
          "uncovered_medium_high_malicious": [f["id"] for f in uncovered_mh], "residual_low_malicious": [f["id"] for f in residual_low],
          "counted": {side: {"standing": [f["id"] for f in standing if f["side"] == side], "counted": [f["id"] for f in kept]}
                      for side, kept in (("Malicious", mal), ("Benign", ben))},
-         "scoring": scoring(standing, weightless, aligned, active, folded, covered)}
+         "scoring": scoring(standing, weightless, aligned, active, folded, covered, tainted)}
+    if addressing.flags:
+        r.update(addresses_reader=addressing.flags, added_observation=addressing.added,
+                 addressing_note=addressing.note())
     if linked is not None:
         r["coverage"] = list(linked.values())
     if notes:
@@ -625,6 +657,7 @@ def main():
     print("Next: " + r["next"])
     if r.get("emit"): print("Emit: " + r["emit"])
     for note in r.get("detection_notes", []): print("Note: " + note)  # source-supplied names: after the decision
+    if r.get("addressing_note"): print("Note: " + r["addressing_note"])  # source-supplied words: after the decision
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ last_updated: 2026-12-15
 license: Apache-2.0
 description: Process-anchored volume, speed, quality, autonomy and token-economics metrics for the detection and response pipeline
 ---
-<!-- generated from zerosoc-framework@275a4c4490fe : 05-Metrics/operational_metrics.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@793cd27413ff : 05-Metrics/operational_metrics.md — do not edit; regenerate with tools/build_references.py -->
 
 # SOC Operational Metrics
 

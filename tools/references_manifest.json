@@ -33,7 +33,8 @@
         "timeline.py",
         "no_information.py",
         "coverage.py",
-        "sum_rule.py"
+        "sum_rule.py",
+        "addressed_text.py"
       ]
     },
     "zerosoc-investigation": {
@@ -60,7 +61,8 @@
         "timeline.py",
         "no_information.py",
         "coverage.py",
-        "sum_rule.py"
+        "sum_rule.py",
+        "addressed_text.py"
       ]
     },
     "zerosoc-response": {

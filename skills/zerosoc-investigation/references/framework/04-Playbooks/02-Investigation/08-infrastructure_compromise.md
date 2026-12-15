@@ -25,7 +25,7 @@ required_data_sources:
   - Vendor advisories / threat intelligence
 status: draft
 ---
-<!-- generated from zerosoc-framework@275a4c4490fe : 04-Playbooks/02-Investigation/08-infrastructure_compromise.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@793cd27413ff : 04-Playbooks/02-Investigation/08-infrastructure_compromise.md — do not edit; regenerate with tools/build_references.py -->
 
 # 08-Infrastructure Compromise Investigation
 

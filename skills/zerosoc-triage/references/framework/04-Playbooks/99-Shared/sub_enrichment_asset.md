@@ -5,7 +5,7 @@ last_updated: 2026-12-12
 license: Apache-2.0
 status: draft
 ---
-<!-- generated from zerosoc-framework@275a4c4490fe : 04-Playbooks/99-Shared/sub_enrichment_asset.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@793cd27413ff : 04-Playbooks/99-Shared/sub_enrichment_asset.md — do not edit; regenerate with tools/build_references.py -->
 
 # Asset Entity Enrichment
 

@@ -5,7 +5,7 @@ status: draft
 last_updated: 2026-12-15
 license: Apache-2.0
 ---
-<!-- generated from zerosoc-framework@275a4c4490fe : 07-Governance/agentic_guardrails.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@793cd27413ff : 07-Governance/agentic_guardrails.md — do not edit; regenerate with tools/build_references.py -->
 
 # Agentic Governance & Guardrail Protocols
 

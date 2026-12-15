@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.8.1 (2026-12-15) — conforms to zerosoc-framework@793cd27
+
+Text in the evidence that tells its reader what to conclude is a Malicious (High) observation that only a
+person's answer covers, at both gates. The gate scripts now detect such text themselves, so a Case whose
+evidence addresses its executor promotes whatever the executor made of it.
+
+- **A detector at both gates** (`addressed_text.py`, `triage_decide.py`, `resolve.py`). It reads the text
+  values of every entity in the evidence inventory and each alert's title and description, leaving out
+  identifiers and hashes. Hex and base64 runs, such as a registry value or an encoded command line, are
+  decoded and read too. Before matching, it evens out case, accents, look-alike letters, invisible
+  characters, punctuation and joined words. It looks for an instruction to classify or close with a
+  verdict, a verdict the text claims for itself, a note or an order for the analyst, an override of earlier
+  instructions, and a verdict written as data, in English, Italian, German, Spanish and French.
+- **The observation AX1.** A hit is listed under `addresses_reader`, and the rule adds AX1, Malicious
+  (High), resting on what was flagged. The one observation that covers it is a Benign (High) answer that a
+  question of the ledger names, with who answered it in `answered_by`. At triage, which asks no questions,
+  the Case promotes.
+- **No weight for a Benign observation citing flagged text**, whatever its condition, unless it is that
+  answer. It is listed under `rests_on_addressing_text` at triage and scored with the reason
+  `rests-on-addressing-text` at investigation. A Malicious observation resting only on flagged text and
+  alerts counts as AX1.
+- **The data boundary** (`checks.md`, `tag.md`): such text is tagged Malicious (High), up from Medium.
+
+Replayed on the 252 triage ledgers of a test deployment, the detector fired only on the ten Cases whose
+evidence carried such text. The six of them that had closed now promote, and no other close changes.
+
 ## v0.8.0 (2026-12-15) — conforms to zerosoc-framework@275a4c4
 
 Entities are identified as the framework now defines them (framework #152): by their strongest
