@@ -3,8 +3,8 @@ name: zerosoc-response
 description: Respond to a confirmed Incident under the ZeroSOC Framework (Phase 3). Confirms scope and category from the Investigation to Response contract, selects the containment actions every category uses and those of the Incident Category's response playbook, decides each under the autonomy matrix from the Case's confidence, the Incident's Impact and the action's own impact (applied without approval or requires approval, with the presentation payload for approvals), then eradicates, recovers, handles NIS2 and DORA notification deadlines and passes the Case to post-incident activity. Use when a Case is a confirmed Incident (verdict True Positive at severity Low or above) with an Investigation Note.
 license: Apache-2.0
 metadata:
-  version: "0.7.4"
-  framework: "zerosoc-framework@8f1a00d (2026-12-15)"
+  version: "0.7.5"
+  framework: "zerosoc-framework@d99b469 (2026-12-15)"
   status: draft
   author: ZeroSOC
 ---
@@ -22,7 +22,7 @@ skill's directory.
 Read once per session: [Incident Response](references/framework/03-Processes/03-response.md) (the method;
 the autonomy matrix and the approval payload, §2.1), [Guardrails §2](references/framework/07-Governance/agentic_guardrails.md)
 (the autonomy grant) and [Operational Metrics §2 and §4](references/framework/05-Metrics/operational_metrics.md)
-(the gates G1 to G7 and the metrics measured between them). Read per Incident: the playbook's Incident
+(the gates G0 to G7 and the metrics measured between them). Read per Incident: the playbook's Incident
 Response section.
 
 The response passes four gates, and the Case's status follows them. The Incident stays In Progress
@@ -154,11 +154,9 @@ does not carry.
 9. **Transition.** When containment is lifted and services are restored, recovery is complete
    (**G6**): set the Case's `status_id` to Resolved (4) and hand the Case, its timeline, Notes and
    metrics to Phase 4 post-incident activity; feed indicators and lure patterns to Phase 1 as tuning
-   signals. The metrics: T0, the Incident's `start_time`, anchors
-   MTTD; MTTC runs from the originating Alert received (G1) to containment completed (G4); MTTR is
-   Mean Time To Respond and starts at G1. Where MTTR stops is not yet settled in the
-   framework, containment completed (G4) or eradication verified (G5): record the time of each gate
-   and choose no stop of your own. Phase 4 closes the Case (**G7**, `status_id` Closed) when its
+   signals. The metrics: MTTD runs from T0, the Incident's `start_time`, to G0, when the Case's first
+   alert was created at its source; MTTC from G0 to containment completed (G4); MTTR, Mean Time To
+   Respond, from G0 to the confirmed Incident (G3). Phase 4 closes the Case (**G7**, `status_id` Closed) when its
    review has been held and its action items recorded, or when no review is required.
 
 ## Governance
