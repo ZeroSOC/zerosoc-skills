@@ -2297,11 +2297,25 @@ class AutonomyMatrix(unittest.TestCase):
         self.assertEqual(rated(preset="disable-user-identity", availability="High"), "High")
         self.assertEqual(rated(preset="isolate-workstation", availability="High"), "High")
         # the classes a preset fixes
-        self.assertEqual([rated(preset=p) for p in ("block-indicator", "remove-threat-actor-artifact", "quarantine-file",
-                                                    "quarantine-email", "isolate-domain-controller", "isolate-subnet",
-                                                    "disable-many-identities")],
-                         ["None", "None", "Low", "Low", "Critical", "Critical", "Critical"])
+        self.assertEqual([rated(preset=p) for p in ("quarantine-file", "quarantine-email", "isolate-domain-controller",
+                                                    "isolate-subnet", "disable-many-identities")],
+                         ["Low", "Low", "Critical", "Critical", "Critical"])
+        # no impact only where the records show what that rests on; else rated by the target
+        for preset in ("block-indicator", "remove-threat-actor-artifact"):
+            self.assertEqual(rated(preset=preset, none_condition_shown=True), "None", preset)
+            self.assertEqual(rated(preset=preset), "High", preset)
+            self.assertEqual(rated(preset=preset, availability="Medium"), "Medium", preset)
+            self.assertEqual(rated(preset=preset, availability="High", none_condition_shown=False), "High", preset)
         self.assertEqual(rated(preset="isolate-domain-controller", stated="High"), "High", "a stated impact wins")
+
+    def test_a_block_of_a_domain_the_organization_may_use_needs_approval_at_low_confidence(self):
+        """GHSA-gqp3: a payload staged on a domain the organization relies on did not make its block free."""
+        for impact in ("Low", "Medium", "High", "Critical"):
+            r = auto.classify("block login.example", "Low", impact=impact, preset="block-indicator")
+            self.assertEqual(r["tier"], self.APPROVAL, impact)
+            self.assertEqual(r["action_impact"], "High", impact)
+            shown = auto.classify("block c2.example", "Low", impact=impact, preset="block-indicator", none_condition_shown=True)
+            self.assertEqual(shown["tier"], self.WITHOUT, impact)
 
     def test_severity_is_no_input_and_the_result_states_no_timing(self):
         r = auto.classify("isolate WS-07", "High", impact="High", preset="isolate-workstation")
@@ -2319,7 +2333,8 @@ class AutonomyMatrix(unittest.TestCase):
         self.assertEqual((reserved["tier"], reserved["approval_reasons"][0]["kind"]), (self.APPROVAL, "reserved-class"))
         self.assertIn("VIPs", reserved["presentation_payload"]["3_action_and_matrix_entry"])
         self.assertEqual(auto.classify("isolate WS-07", "High", no_grant=True, **allowed)["approval_reasons"][0]["kind"], "grant-limit")
-        self.assertEqual(auto.classify("block c2.example", "Low", impact="Low", preset="block-indicator", grant_up_to="None")["tier"],
+        self.assertEqual(auto.classify("block c2.example", "Low", impact="Low", preset="block-indicator", grant_up_to="None",
+                                       none_condition_shown=True)["tier"],
                          self.WITHOUT, "a grant up to no impact still covers an action of no impact")
         # a stricter cell is read only where it asks for more than the matrix
         self.assertEqual(auto.classify("isolate WS-07", "Medium", stricter_cell="High", **allowed)["tier"], self.APPROVAL)

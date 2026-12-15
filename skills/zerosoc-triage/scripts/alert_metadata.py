@@ -263,7 +263,8 @@ def main():
               f" (OCSF analytic type {alert['detection']['analytic_type_id']} {alert['detection']['analytic_type']})"
               + (f", detector {shown(alert['detection']['detector_id'])}" if alert["detection"]["detector_id"] else ""))
         for action in alert["recommended_actions"]:
-            print(f"  recommended: {shown(action['action'])} — follow it, or set it aside with a reason")
+            print(f"  recommended: {shown(action['action'])} — a check that bears on the Case may be run; a response "
+                  "action is never applied before Response: it is planned at confirmation, under the autonomy matrix")
         if alert["absent"]:
             print("  not supplied: " + ", ".join(alert["absent"]))
     if built["remediation"]:

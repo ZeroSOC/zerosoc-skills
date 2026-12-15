@@ -3,7 +3,7 @@ name: zerosoc-response
 description: Respond to a confirmed Incident under the ZeroSOC Framework (Phase 3). Confirms scope and category from the Investigation to Response contract, selects the containment actions every category uses and those of the Incident Category's response playbook, decides each under the autonomy matrix from the Case's confidence, the Incident's Impact and the action's own impact (applied without approval or requires approval, with the presentation payload for approvals), then eradicates, recovers, handles NIS2 and DORA notification deadlines and passes the Case to post-incident activity. Use when a Case is a confirmed Incident (verdict True Positive at severity Low or above) with an Investigation Note.
 license: Apache-2.0
 metadata:
-  version: "0.7.6"
+  version: "0.7.7"
   framework: "zerosoc-framework@d99b469 (2026-12-15)"
   status: draft
   author: ZeroSOC
@@ -103,7 +103,10 @@ does not carry.
    `--action-impact`, or let the script derive it from the preset, `--target-kind`
    (`person`, `service`, `host`, `end-user-device`) and the target's recorded availability requirement
    (`--availability`): an entity the records do not show to be an end-user device or a person's
-   account, and whose availability requirement is not recorded, is rated High. Rate an action by what
+   account, and whose availability requirement is not recorded, is rated High. Blocking an address or
+   domain, or removing a rule, token, consent or account, is of no impact only where the records show
+   that no entity of the organization uses it, or that the threat actor created it
+   (`--none-condition-shown`); otherwise it is rated like any other action. Rate an action by what
    the organization would lose, whoever owns the target, its side effects included; each action is rated
    on its own target, and reversing one is itself an action the matrix rates. An identity action on a
    host's own identity is **not selected** (the script exits 1 and names the host action to take

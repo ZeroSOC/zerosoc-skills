@@ -3,7 +3,7 @@ name: zerosoc-investigation
 description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b). Selects the investigation playbook by candidate Incident Category, verifies or retracts the triage observations, runs discriminating validation queries tagged Malicious or Benign with a confidence, resolves the verdict by score and coverage, tells an Incident from a near miss by whether the activity reached the environment, and produces the Investigation Note plus the Investigation to Response contract or the closure verdict. Use for a Case promoted at triage or opened by threat hunting.
 license: Apache-2.0
 metadata:
-  version: "0.7.6"
+  version: "0.7.7"
   framework: "zerosoc-framework@d99b469 (2026-12-15)"
   status: draft
   author: ZeroSOC
@@ -135,8 +135,10 @@ per Case: the playbook the script prints.
    carries no side and no confidence at this gate either: it is an action the Case records, and the
    questions it leaves open — how the entity arrived, what ran before it was stopped, whether the same
    thing is elsewhere — are exactly what the validation queries answer. The source's recommended actions are
-   indicative: run the ones that bear on the Case, record each you run as the Observation it produced,
-   and leave the rest alone.
+   indicative: run the checks among them that bear on the Case, record each you run as the Observation it
+   produced, and leave the rest alone. A response action among them (isolate the device, reset the
+   password, block the address) is never applied at this gate: it is one input of the initial response
+   actions planned at confirmation, and Response decides it under the autonomy matrix.
 7. **Name what each observation is about.** Coverage is read off the evidence. Name in `about` the entities each Benign and each
    Malicious observation rests on, by a value the inventory holds for them (a hash, a name, an account,
    an address): a Benign observation covers every alert citing one of them and every Malicious observation

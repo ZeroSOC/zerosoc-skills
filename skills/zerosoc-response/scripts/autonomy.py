@@ -4,7 +4,7 @@
   autonomy.py --action "isolate workstation WS-07" --confidence High [--impact High] \
               [--preset isolate-workstation] [--action-impact None|Low|Medium|High|Critical] \
               [--target NAME] [--target-kind person|service|host|end-user-device] [--availability Low|Medium|High] \
-              [--safety-function yes|no] [--reserved-class NAME] [--grant-up-to None|Low|Medium|High|Critical] \
+              [--none-condition-shown] [--safety-function yes|no] [--reserved-class NAME] [--grant-up-to None|Low|Medium|High|Critical] \
               [--no-grant] [--stricter-cell Medium|High|approval] [--json]
 
 The matrix reads three inputs, and none is the executor's own estimate: the Case **confidence**, as the
@@ -20,6 +20,10 @@ the script derives it from the preset, the target's kind and the target's record
 requirement (--availability; absent means none is recorded):
 
   a preset of a fixed class     the class the preset names, whatever the target (see PRESETS);
+  a preset of no impact         None only where the records show what that rests on
+                                (--none-condition-shown): that no entity of the organization uses the
+                                address or domain blocked, or that the threat actor created what is
+                                removed. Else it is rated as any other containment action, below;
   any other containment action  High where the availability requirement is High: it stops an
                                 availability-critical entity; else Low where the target is shown to be an
                                 end-user device or a person's account; else Medium where an availability
@@ -124,8 +128,8 @@ def matrix():
 
 PRESETS = {
     # name: the class the preset fixes, or "by-target" for an action rated by what its target is
-    "block-indicator": "None",             # an address or domain no entity of the organization uses
-    "remove-threat-actor-artifact": "None",  # a rule, token, consent or account the records show the threat actor created
+    "block-indicator": "None",             # None only where the records show no entity of the organization uses it
+    "remove-threat-actor-artifact": "None",  # None only where the records show the threat actor created it
     "isolate-workstation": "by-target",    # an end-user device
     "isolate-server": "by-target",
     "egress-block": "by-target",           # a temporary egress block on a device
@@ -144,6 +148,13 @@ PRESETS = {
     "wipe-reimage-delete": "destroys",
     "mass-credential-reset": "beyond-scope",  # a reset beyond the confirmed scope
 }
+
+NONE_CONDITION = {
+    "block-indicator": "the records show no entity of the organization uses the address or domain",
+    "remove-threat-actor-artifact": "the records show the threat actor created the rule, token, consent or account",
+}
+"""The presets of no impact, and what that rests on: the executor states it is shown (--none-condition-shown).
+An address or domain the organization relies on, or a rule a person made, is not lost for nothing."""
 
 SHOWN_BY_PRESET = {"isolate-workstation": "end-user-device", "disable-user-identity": "person",
                    "disable-service-identity": "service"}
@@ -179,14 +190,17 @@ def yn(v):
     return None if v is None else str(v).lower() in ("y", "yes", "true", "1")
 
 
-def action_impact_of(preset=None, kind=None, availability=None, stated=None):
+def action_impact_of(preset=None, kind=None, availability=None, stated=None, none_condition_shown=False):
     """(the action's impact class, how it was read). `stated` wins; a preset of a fixed class is that
-    class; any other containment action is rated by what its target is."""
+    class, and a preset of no impact is None only where what that rests on is shown; any other
+    containment action is rated by what its target is."""
     if stated:
         return stated, "stated"
     fixed = PRESETS.get(preset) if preset else None
+    if preset in NONE_CONDITION and not none_condition_shown:
+        fixed = None  # rated by its target, below
     if fixed in ACTION_IMPACTS:
-        return fixed, f"the class of {preset}"
+        return fixed, f"the class of {preset}" + (f": {NONE_CONDITION[preset]}" if preset in NONE_CONDITION else "")
     shown = kind or SHOWN_BY_PRESET.get(preset)
     if availability == "High":
         return "High", "the target's availability requirement is High: the action stops an availability-critical entity"
@@ -200,7 +214,7 @@ def action_impact_of(preset=None, kind=None, availability=None, stated=None):
 
 def classify(action, confidence, *, impact=None, preset=None, action_impact=None, target=None, target_kind=None,
              availability=None, safety_function=None, reserved_class=None, grant_up_to=None, no_grant=False,
-             stricter_cell=None):
+             stricter_cell=None, none_condition_shown=False):
     kind = identity_kind(target, target_kind)
     named = {"action": action, **({"target": target, "target_kind": kind} if target else {})}
     if preset in IDENTITY_ACTIONS and kind == "host":
@@ -216,7 +230,7 @@ def classify(action, confidence, *, impact=None, preset=None, action_impact=None
         reasons.append(("eradication-or-recovery", outside))
     else:
         # what a name states of the target ("host") decides only whether an identity action is selected
-        rated, basis = action_impact_of(preset, target_kind, availability, action_impact)
+        rated, basis = action_impact_of(preset, target_kind, availability, action_impact, none_condition_shown)
         if impact is None:
             reasons.append(("impact-not-assessed", "the Incident's Impact is not assessed: the matrix has no cell to read, "
                                                    "and the action requires approval"))
@@ -284,6 +298,9 @@ def main():
                          "a host's own identity, or an end-user device")
     ap.add_argument("--availability", choices=["Low", "Medium", "High"],
                     help="the target's recorded availability requirement; absent when none is recorded")
+    ap.add_argument("--none-condition-shown", action="store_true",
+                    help="block-indicator, remove-threat-actor-artifact: the records show that no entity of the "
+                         "organization uses the address or domain, or that the threat actor created what is removed")
     ap.add_argument("--safety-function", help="yes when the action stops a safety function")
     ap.add_argument("--reserved-class", help="the reserved class of entities the target belongs to, as the SOC Knowledge Base names it")
     ap.add_argument("--grant-up-to", choices=ACTION_IMPACTS, help="the highest action impact the executor's autonomy grant covers")
@@ -294,7 +311,7 @@ def main():
     r = classify(a.action, a.confidence, impact=a.impact, preset=a.preset, action_impact=a.action_impact,
                  target=a.target, target_kind=a.target_kind, availability=a.availability,
                  safety_function=yn(a.safety_function), reserved_class=a.reserved_class, grant_up_to=a.grant_up_to,
-                 no_grant=a.no_grant, stricter_cell=a.stricter_cell)
+                 no_grant=a.no_grant, stricter_cell=a.stricter_cell, none_condition_shown=a.none_condition_shown)
     if a.json:
         print(json.dumps(r, indent=2))
         sys.exit(1 if r["tier"] == "not selected" else 0)

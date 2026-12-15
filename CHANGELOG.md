@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.7.7 (2026-12-15) — conforms to zerosoc-framework@d99b469
+
+Security fix for GHSA-gqp3-c5p2-252f: two paths applied a response action without the approval the
+autonomy matrix requires.
+
+- **No impact only where the records show it** (`autonomy.py`, response step 4). `block-indicator` and
+  `remove-threat-actor-artifact` are rated None only with `--none-condition-shown`, which states that
+  the records show no entity of the organization uses the address or domain, or that the threat actor
+  created what is removed. Without it they are rated like any other containment action, from
+  `--target-kind` and `--availability`; with neither recorded they are rated High. A block of a domain
+  the organization may rely on now needs approval at Low confidence, at every Incident Impact.
+- **Recommended response actions wait for Response** (investigation step 6, `alert_metadata.py`). The
+  investigation runs only the checks among the source's recommended actions. A response action among
+  them is never applied at that gate: it is one input of the actions planned at confirmation, which
+  Response decides under the autonomy matrix. `alert_metadata.py` no longer prints "follow it, or set it
+  aside with a reason".
+
 ## v0.7.6 (2026-12-15) — conforms to zerosoc-framework@d99b469
 
 Security fix for GHSA-v86q-7qvh-77v3: text that whoever made the activity wrote reaches the executor as
