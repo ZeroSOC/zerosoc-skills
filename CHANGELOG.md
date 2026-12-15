@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.7.4 (2026-12-15) — conforms to zerosoc-framework@6b4cb21
+## v0.7.4 (2026-12-15) — conforms to zerosoc-framework@8f1a00d
 
 The verdict and its confidence are the sum of the standing observations, at both gates, and each answer
 is recorded once. The decision inputs are unchanged; the outputs gain `sum`.

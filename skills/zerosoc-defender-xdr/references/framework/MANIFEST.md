@@ -1,6 +1,6 @@
 # Generated framework references
 
-Source: zerosoc-framework@6b4cb21117cb3dd9b8cf7146dd769770e38f87e2 (Apache-2.0).
+Source: zerosoc-framework@8f1a00d2200819939244b660c150bbd9d5247356 (Apache-2.0).
 
 Do not edit these files; regenerate with `python3 tools/build_references.py`.
 

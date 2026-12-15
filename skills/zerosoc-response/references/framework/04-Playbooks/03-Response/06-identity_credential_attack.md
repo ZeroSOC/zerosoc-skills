@@ -6,7 +6,7 @@ license: Apache-2.0
 incident_category: IC-06
 status: draft
 ---
-<!-- generated from zerosoc-framework@6b4cb21117cb : 04-Playbooks/03-Response/06-identity_credential_attack.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@8f1a00d22008 : 04-Playbooks/03-Response/06-identity_credential_attack.md — do not edit; regenerate with tools/build_references.py -->
 
 # 06-Identity & Credential Attack Response
 

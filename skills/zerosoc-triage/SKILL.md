@@ -4,7 +4,7 @@ description: Triage a security alert under the ZeroSOC Framework (Phase 2.a). Se
 license: Apache-2.0
 metadata:
   version: "0.7.4"
-  framework: "zerosoc-framework@6b4cb21 (2026-12-15)"
+  framework: "zerosoc-framework@8f1a00d (2026-12-15)"
   status: draft
   author: ZeroSOC
 ---
