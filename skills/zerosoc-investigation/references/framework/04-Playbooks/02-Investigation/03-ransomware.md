@@ -16,7 +16,7 @@ required_data_sources:
   - Network / CASB / firewall logs
 status: draft
 ---
-<!-- generated from zerosoc-framework@9b7763370dea : 04-Playbooks/02-Investigation/03-ransomware.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@8f1a00d22008 : 04-Playbooks/02-Investigation/03-ransomware.md — do not edit; regenerate with tools/build_references.py -->
 
 # 03-Ransomware & Digital Extortion Investigation
 

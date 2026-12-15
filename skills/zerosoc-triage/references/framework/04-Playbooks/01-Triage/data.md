@@ -12,7 +12,7 @@ required_data_sources:
   - HR leaver records
 status: draft
 ---
-<!-- generated from zerosoc-framework@9b7763370dea : 04-Playbooks/01-Triage/data.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@8f1a00d22008 : 04-Playbooks/01-Triage/data.md — do not edit; regenerate with tools/build_references.py -->
 
 # Data Triage Playbook
 

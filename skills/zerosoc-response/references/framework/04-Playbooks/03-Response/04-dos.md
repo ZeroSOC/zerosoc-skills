@@ -6,7 +6,7 @@ license: Apache-2.0
 incident_category: IC-04
 status: draft
 ---
-<!-- generated from zerosoc-framework@9b7763370dea : 04-Playbooks/03-Response/04-dos.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@8f1a00d22008 : 04-Playbooks/03-Response/04-dos.md — do not edit; regenerate with tools/build_references.py -->
 
 # 04-Denial of Service Response
 

@@ -69,29 +69,29 @@ class TriageRule(unittest.TestCase):
         r = triage.decide(ledger)
         self.assertEqual(r["decision"], "Promote"); self.assertEqual(r["confidence"], "High")
 
-    def test_a_close_is_as_sure_as_its_least_explained_alert(self):
-        # §1.5 example: one alert explained at High, the other at Medium — the Close carries Medium
-        ledger = {"alerts": [{"id": "A1", "type": "Persistence mechanism created", "entity": "w", "confidence": "High"},
-                             {"id": "A2", "type": "Ingress tool transfer", "entity": "w", "confidence": "Medium"}],
-                  "observations": [{"id": "B1", "side": "Benign", "confidence": "High", "covers": ["A1"]},
-                                   {"id": "B2", "side": "Benign", "confidence": "Low", "covers": ["A2"]},
-                                   {"id": "B3", "side": "Benign", "confidence": "Medium", "covers": ["A2"]}]}
+    def test_a_close_carries_the_sums_confidence(self):
+        # §2.4 as §1.5 applies it: the confidence is the sum without its sign
+        ledger = {"alerts": [{"id": "A", "type": "x", "entity": "w", "confidence": "Low"}],
+                  "observations": [{"id": "B1", "side": "Benign", "confidence": "Medium", "covers": ["A"], "event_refs": ["Q1"]}]}
         r = triage.decide(ledger)
-        self.assertEqual((r["decision"], r["confidence"]), ("Close", "Medium"))
-        ledger["observations"][1]["confidence"] = "Medium"
-        r = triage.decide(ledger)
-        self.assertEqual((r["decision"], r["confidence"]), ("Close", "High"),
-                         "two independent Benign observations at Medium explain the weaker alert one level higher")
-
-    def test_only_findings_at_medium_or_high_beyond_the_alerts_raise_a_promotion(self):
-        # §1.5 leaving triage: two weak hints do not make a Case High
-        ledger = {"alerts": [{"id": "A", "type": "Suspicious PowerShell", "entity": "h", "confidence": "Medium"}],
-                  "observations": [{"id": "M1", "side": "Malicious", "confidence": "Low", "event_refs": ["E1"]},
-                                   {"id": "M2", "side": "Malicious", "confidence": "Low", "event_refs": ["E2"]}]}
-        self.assertEqual((triage.decide(ledger)["decision"], triage.decide(ledger)["confidence"]), ("Promote", "Medium"))
-        for o in ledger["observations"]:
-            o["confidence"] = "Medium"
+        self.assertEqual((r["decision"], r["confidence"], r["sum"]), ("Close", "Medium", -2))
+        ledger["observations"].append({"id": "B2", "side": "Benign", "confidence": "Low", "covers": ["A"], "event_refs": ["Q2"]})
         self.assertEqual(triage.decide(ledger)["confidence"], "High")
+
+    def test_a_promotion_carries_the_sums_confidence(self):
+        ledger = {"alerts": [{"id": "A", "type": "Suspicious PowerShell", "entity": "h", "confidence": "Medium"}],
+                  "observations": []}
+        self.assertEqual((triage.decide(ledger)["decision"], triage.decide(ledger)["confidence"]), ("Promote", "Medium"))
+        ledger["observations"].append({"id": "M1", "side": "Malicious", "confidence": "Low", "event_refs": ["E1"]})
+        self.assertEqual(triage.decide(ledger)["confidence"], "High", "an observation beyond the alert adds to the sum")
+        ledger["observations"][0]["event_refs"] = ["A"]
+        r = triage.decide(ledger)
+        self.assertEqual((r["confidence"], r["restated_alerts"]), ("Medium", ["M1"]), "a restatement is its alert")
+        ledger["observations"] = [{"id": "B1", "side": "Benign", "confidence": "Low", "event_refs": ["Q1"]},
+                                  {"id": "B2", "side": "Benign", "confidence": "Low", "event_refs": ["Q2"]}]
+        r = triage.decide(ledger)
+        self.assertEqual((r["decision"], r["sum"], r["confidence"]), ("Promote", 0, "Low"),
+                         "a standing Medium observation blocks the close: its weight minus one, from Low to High")
 
     def test_the_alerts_listed_as_o1_o2_are_the_alerts_and_not_more(self):
         # #226: the ledger lists each alert as an observation (O1, O2, ...) naming it in `alert`;
@@ -338,6 +338,63 @@ class ExceptionCoversItsAlertsEvidence(unittest.TestCase):
         self.assertEqual(r["uncovered_medium_high_malicious"], ["O5"])
 
 
+def _deployment(reading_confidence, benign_confidence):
+    """Case 239's shape: an ingress-tool alert on one host, triage's reading of the command line the alert's
+    own evidence carries, and a Knowledge Base record of the deployment that names the activity."""
+    return {"alerts": [{"id": "A1", "type": "Ingress tool transfer", "entity": "vwin02", "confidence": "Medium"}],
+            "observations": [{"id": "O2", "side": "Malicious", "confidence": reading_confidence,
+                              "event_refs": ["EVI-1"], "about": ["bitsadmin.exe"]},
+                             {"id": "O3", "side": "Benign", "confidence": benign_confidence, "covers": ["A1"],
+                              "condition": "benign", "event_refs": ["KB-deploy"]}],
+            "entities": [{"type": "device", "name": "vwin02", "ref": "EVI-0", "alert_ids": ["A1"]},
+                         {"type": "process", "name": "bitsadmin.exe", "ref": "EVI-1", "alert_ids": ["A1"]}]}
+
+
+class SumOfWhatStands(unittest.TestCase):
+    """Detection & Analysis §1.5 and §2.4: a covered Malicious observation leaves the count, and the sum of
+    what stands decides. A reading of the alert's own evidence stands on its own: it is covered only by a
+    Benign observation that explains it."""
+
+    def test_a_reading_of_the_alerts_own_evidence_stands_beside_the_alert(self):
+        r = triage.decide(_deployment("Medium", "High"))
+        self.assertEqual((r["decision"], r["malicious_beyond_alerts"]), ("Promote", ["O2"]))
+
+    def test_a_benign_observation_naming_the_reading_covers_it(self):
+        ledger = _deployment("Medium", "High")
+        ledger["observations"][1]["covers"] = ["A1", "O2"]
+        r = triage.decide(ledger)
+        self.assertEqual((r["decision"], r["verdict_id"], r["sum"]), ("Close", 5, -3))
+
+    def test_an_explanation_of_the_alert_alone_leaves_a_high_reading_standing(self):
+        # Case 247's shape: a window that covers the alert says nothing of the decoded command
+        r = triage.decide(_deployment("High", "High"))
+        self.assertEqual((r["decision"], r["coverage"][0]["covered"], r["malicious_beyond_alerts"]), ("Promote", True, ["O2"]))
+
+    def test_a_reading_of_evidence_another_alert_cites_stands_on_its_own(self):
+        ledger = _deployment("Medium", "High")
+        ledger["entities"][1]["alert_ids"] = ["A1", "A9"]
+        r = triage.decide(ledger)
+        self.assertEqual((r["decision"], r["malicious_beyond_alerts"]), ("Promote", ["O2"]))
+
+    def test_a_standing_medium_blocks_a_benign_sum(self):
+        ledger = _deployment("Medium", "High")
+        ledger["observations"].append({"id": "O4", "side": "Benign", "confidence": "High", "event_refs": ["Q4"]})
+        r = triage.decide(ledger)
+        self.assertEqual((r["decision"], r["sum"]), ("Promote", -4))
+
+    def test_the_investigation_counts_the_reading_beside_the_alerts_observation(self):
+        ledger = _deployment("Medium", "High")
+        ledger["alerts"] = [{"id": "A1", "confidence": "Medium"}]
+        ledger["observations"].insert(0, {"id": "O1", "side": "Malicious", "confidence": "Medium", "event_refs": ["A1"],
+                                          "alert_type": "Ingress tool transfer", "entity": "vwin02"})
+        ledger["observations"][2]["covers"] = ["O1"]
+        r = inv.resolve(ledger)
+        self.assertEqual((r["outcome"], r["verdict_id"]), ("Malicious proven", 2))
+        ledger["observations"][2]["covers"] = ["O1", "O2"]
+        r = inv.resolve(ledger)
+        self.assertEqual((r["outcome"], r["verdict_id"], r["sum"]), ("Benign proven", 5, -3))
+
+
 class ResolutionRule(unittest.TestCase):
     def test_benign_proven_carries_the_verdict_of_what_the_explanation_shows(self):
         # §2.4 applies §1.5's rule to the same two verdicts
@@ -368,41 +425,36 @@ class ResolutionRule(unittest.TestCase):
         self.assertEqual(r["verdict_id"], 2); self.assertEqual(r["confidence"], "Medium",
                                                                "the standing Benign explanation lowers it one level")
 
-    def test_a_verdicts_confidence_moves_one_level_each_way(self):
-        # §2.4 as §1.5 leaving triage: up for agreement beyond the alerts, down while the other side stands
-        f = [{"id": "alert", "side": "Malicious", "confidence": "Medium", "event_refs": ["A1"]},
-             {"id": "domain", "side": "Malicious", "confidence": "Medium", "event_refs": ["E1"]},
-             {"id": "signin", "side": "Malicious", "confidence": "Low", "event_refs": ["E2"]}]
+    def test_a_verdicts_confidence_is_the_sum(self):
+        # §2.4: the sum without its sign, capped at High
+        f = [{"id": "alert", "side": "Malicious", "confidence": "Medium", "event_refs": ["A1"]}]
         ledger = {"alerts": [{"id": "A1", "confidence": "Medium"}], "observations": f}
-        self.assertEqual(inv.resolve(ledger)["confidence"], "Medium", "a Low finding beyond the alerts raises nothing")
-        f[2]["confidence"] = "Medium"
         r = inv.resolve(ledger)
-        self.assertEqual((r["verdict_id"], r["confidence"]), (2, "High"), "two independent Medium findings beyond the alerts")
+        self.assertEqual((r["verdict_id"], r["confidence"], r["sum"]), (2, "Medium", 2), "an alert nothing explains")
         f.append({"id": "jump", "side": "Benign", "confidence": "Low", "event_refs": ["Q1"]})
-        self.assertEqual(inv.resolve(ledger)["confidence"], "Medium", "a standing Benign observation lowers it")
-        ben = [{"id": "kb", "side": "Benign", "confidence": "Medium", "event_refs": ["KB"]},
-               {"id": "peers", "side": "Benign", "confidence": "Medium", "event_refs": ["Q2"]}]
-        self.assertEqual(inv.resolve({"observations": ben})["confidence"], "High",
-                         "two independent Benign observations at Medium raise a Benign close")
-        ben[1]["confidence"] = "Low"
+        self.assertEqual(inv.resolve(ledger)["confidence"], "Low")
+        f.append({"id": "domain", "side": "Malicious", "confidence": "Medium", "event_refs": ["E1"]})
+        self.assertEqual(inv.resolve(ledger)["confidence"], "High")
+        ben = [{"id": "kb", "side": "Benign", "confidence": "Medium", "event_refs": ["KB"]}]
         self.assertEqual(inv.resolve({"observations": ben})["confidence"], "Medium")
+        ben.append({"id": "peers", "side": "Benign", "confidence": "Low", "event_refs": ["Q2"]})
+        self.assertEqual(inv.resolve({"observations": ben})["confidence"], "High")
 
     def test_a_covered_observation_leaves_the_count(self):
-        # §2.4: the score, the proof and the confidence rest on what the explanation leaves standing
+        # §2.4: the sum and the confidence rest on what the explanation leaves standing
         f = [{"id": "alert", "side": "Malicious", "confidence": "High", "covered": True, "event_refs": ["A1"]},
              {"id": "conn", "side": "Malicious", "confidence": "Medium", "event_refs": ["E1"]},
              {"id": "kb", "side": "Benign", "confidence": "High", "event_refs": ["KB"]}]
         ledger = {"alerts": [{"id": "A1", "confidence": "High"}], "observations": f}
         r = inv.resolve(ledger)
-        self.assertEqual((r["outcome"], r["malicious_score"], r["covered_malicious"]), ("Neither proven", 2, ["alert"]),
-                         "the explained alert no longer lifts a Medium reading to a proof")
-        self.assertEqual(r["uncovered_medium_high_malicious"], ["conn"], "the standing Medium still blocks the close")
+        self.assertEqual((r["outcome"], r["malicious_score"], r["sum"], r["covered_malicious"]), ("Malicious proven", 2, -1, ["alert"]))
+        self.assertEqual(r["confidence"], "Low", "the standing Medium decides against the sum: its weight minus one")
         self.assertEqual(next(s for s in r["scoring"] if s["id"] == "alert"),
                          {"id": "alert", "side": "Malicious", "weight": 0, "counted": False, "reason": "covered"})
         f.append({"id": "admin", "side": "Malicious", "confidence": "Medium", "event_refs": ["E2"]})
         r = inv.resolve(ledger)
-        self.assertEqual((r["outcome"], r["malicious_score"], r["confidence"]), ("Malicious proven", 4, "Medium"),
-                         "a True Positive takes its confidence from what stands, not from the explained High alert")
+        self.assertEqual((r["outcome"], r["malicious_score"], r["confidence"]), ("Malicious proven", 4, "Low"),
+                         "the explained High alert no longer sets the confidence")
 
     def test_a_covered_mark_the_benign_side_cannot_pay_for_stands(self):
         # §2.4 with §1.5's arithmetic: log clearing "covered" by a scope note (range scenario, Case 244)
@@ -411,8 +463,8 @@ class ResolutionRule(unittest.TestCase):
              {"id": "one-host", "side": "Benign", "confidence": "Medium", "event_refs": ["Q1"]},
              {"id": "no-backup-change", "side": "Benign", "confidence": "Low", "event_refs": ["Q2"]}]
         r = inv.resolve({"alerts": [{"id": "A1", "confidence": "Low"}], "observations": f})
-        self.assertEqual((r["outcome"], r["confidence"], r["covered_unpaid"]), ("Malicious proven", "Medium", ["clear"]),
-                         "a High observation is covered only by a Benign High; the Benign side that stands lowers it a level")
+        self.assertEqual((r["outcome"], r["confidence"], r["covered_unpaid"]), ("Malicious proven", "Low", ["clear"]),
+                         "a High observation is covered only by a Benign High; the sum is 4 - 3")
         f[3]["confidence"] = "High"
         r = inv.resolve({"alerts": [{"id": "A1", "confidence": "Low"}], "observations": f})
         self.assertEqual((r["covered_malicious"], r["covered_unpaid"]), (["clear"], []))
@@ -427,9 +479,11 @@ class ResolutionRule(unittest.TestCase):
         self.assertEqual(r["malicious_score"], 8); self.assertEqual(r["confidence"], "High")
 
     def test_low_confidence_true_positive(self):
-        f = [{"id": str(i), "side": "Malicious", "confidence": "Low"} for i in range(4)]
+        f = [{"id": "0", "side": "Malicious", "confidence": "Low", "event_refs": ["E1"]}]
         r = inv.resolve({"observations": f})
-        self.assertEqual(r["verdict_id"], 2); self.assertEqual(r["confidence"], "Low")
+        self.assertEqual((r["verdict_id"], r["confidence"], r["malicious_score"]), (2, "Low", 1))
+        f.append({"id": "1", "side": "Malicious", "confidence": "Low", "event_refs": ["E2"]})
+        self.assertEqual(inv.resolve({"observations": f})["confidence"], "Medium")
 
     def test_residual_low_lowers_benign_confidence(self):
         f = [{"id": "m", "side": "Malicious", "confidence": "Low"}, {"id": "b", "side": "Benign", "confidence": "High"}]
@@ -437,7 +491,7 @@ class ResolutionRule(unittest.TestCase):
         self.assertEqual(r["outcome"], "Benign proven"); self.assertEqual(r["confidence"], "Medium"); self.assertEqual(r["residual_low_malicious"], ["m"])
 
     def test_neither_proven_runs_the_remaining_queries_and_no_clock_closes_it(self):
-        f = [{"id": "m", "side": "Malicious", "confidence": "Medium"}, {"id": "b", "side": "Benign", "confidence": "Low"}]
+        f = [{"id": "m", "side": "Malicious", "confidence": "Low"}, {"id": "b", "side": "Benign", "confidence": "Low"}]
         r = inv.resolve({"observations": f})
         self.assertEqual((r["outcome"], r["verdict_id"]), ("Neither proven", None))
         # the fields of the removed investigation clock are read by nothing
@@ -635,7 +689,8 @@ class InvestigationCoverageReadOffTheEvidence(unittest.TestCase):
         self.assertEqual(r["outcome"], "Benign proven")
         ledger["observations"][3]["not_covering"] = [{"observation": "O3", "reason": "the record names another script"}]
         r = inv.resolve(ledger)
-        self.assertEqual((r["outcome"], r["uncovered_medium_high_malicious"]), ("Neither proven", ["O3"]))
+        self.assertEqual((r["outcome"], r["uncovered_medium_high_malicious"]), ("Malicious proven", ["O3"]),
+                         "a standing Medium observation blocks the close whatever the sum")
 
     def test_an_entity_is_named_by_any_value_the_inventory_holds_for_it(self):
         r = inv.resolve(_investigated(
@@ -661,17 +716,14 @@ class InvestigationCoverageReadOffTheEvidence(unittest.TestCase):
                                        "event_refs": ["Q3"]}, entities=[]))
         self.assertTrue(r["coverage"][2]["covered"])
 
-    def test_a_benign_close_is_as_sure_as_its_least_explained_observation(self):
+    def test_a_benign_close_carries_the_sums_confidence(self):
         ledger = _investigated(
             {"id": "O3", "side": "Malicious", "confidence": "Medium", "about": ["10.0.0.5"], "event_refs": ["Q1"]},
             {"id": "O4", "side": "Benign", "confidence": "High", "about": [SHA], "event_refs": ["Q2"]},
             {"id": "O5", "side": "Benign", "confidence": "Medium", "about": ["10.0.0.5"], "event_refs": ["Q3"]},
             {"id": "O6", "side": "Benign", "confidence": "Low", "about": ["10.0.0.5"], "event_refs": ["Q4"]})
         r = inv.resolve(ledger)
-        self.assertEqual((r["outcome"], r["confidence"]), ("Benign proven", "Medium"),
-                         "the address is explained at Medium, the alerts at High")
-        ledger["observations"][5]["confidence"] = "Medium"
-        self.assertEqual(inv.resolve(ledger)["confidence"], "High", "two independent Medium explanations raise it")
+        self.assertEqual((r["outcome"], r["sum"], r["confidence"]), ("Benign proven", -6, "High"))
 
     def test_a_ledger_with_no_entities_reads_the_marks_as_before_and_says_so(self):
         f = [{"id": "alert", "side": "Malicious", "confidence": "High", "covered": True},
@@ -738,7 +790,7 @@ class HeldNeverClosedByAClock(unittest.TestCase):
     query is left, and closes as Insufficient Data only when no evidence that could prove a side can be
     obtained."""
 
-    F = [{"id": "m", "side": "Malicious", "confidence": "Medium", "event_refs": ["E1"]},
+    F = [{"id": "m", "side": "Malicious", "confidence": "Low", "event_refs": ["E1"]},
          {"id": "b", "side": "Benign", "confidence": "Low", "event_refs": ["E2"]}]
     ASKED = {"id": "Q1", "question": "who approved the change?", "asked_of": "the service owner", "asked_at": "2026-09-14T15:20:00Z"}
 
@@ -798,8 +850,8 @@ class HeldNeverClosedByAClock(unittest.TestCase):
 
     def test_an_answer_that_is_an_observation_closes_its_question_and_is_scored(self):
         answered = dict(self.ASKED, answer="observation", observation="a1")
-        still = inv.resolve(self.ledger(answered, observations=self.F + [{"id": "a1", "side": "Benign", "confidence": "Low", "event_refs": ["E3"]}]))
-        self.assertEqual((still["outcome"], still["questions"]), ("On Hold", []), "answered, and neither side proven yet")
+        still = inv.resolve(self.ledger(answered, observations=[self.F[0], {"id": "a1", "side": "Benign", "confidence": "Low", "event_refs": ["E3"]}]))
+        self.assertEqual((still["outcome"], still["questions"]), ("On Hold", []), "answered, and the sum still 0")
         self.assertIn("no open question is named", still["questions_note"])
         decided = inv.resolve(self.ledger(answered, observations=[self.F[1], {"id": "m", "side": "Malicious", "confidence": "Medium", "event_refs": ["E1"], "covered": True},
                                                                    {"id": "a1", "side": "Benign", "confidence": "High", "condition": "benign", "event_refs": ["E3"]}]))
@@ -1039,20 +1091,19 @@ class DecisionReadsWhatTheDetectionAsserts(unittest.TestCase):
         r = triage.decide(led)
         self.assertNotIn("visibility gap", " ".join(r["detection_notes"]))
 
-    def test_the_techniques_of_the_alerts_raise_the_confidence_the_rule_raises(self):
-        # §1.5: independent alerts of different types or techniques raise the confidence one level
+    def test_two_alerts_add_up_whatever_their_techniques(self):
+        # §2.4 as §1.5 applies it: the sum of the standing observations
         led = self.ledger()
         led["alerts"].append({"id": "A2", "type": "Malware / loader execution", "entity": "ws-09", "confidence": "Medium"})
         led["detection_metadata"]["alerts"].append(dict(led["detection_metadata"]["alerts"][0], id="A2"))
         led["observations"] = []
-        self.assertEqual(triage.decide(led)["confidence_id"], 3, "one technique on both alerts: no raise beyond High")
+        self.assertEqual(triage.decide(led)["confidence_id"], 3)
         led["alerts"][0]["confidence"] = "Low"
         led["alerts"][1]["confidence"] = "Low"
-        same = triage.decide(led)
-        self.assertEqual(same["confidence_id"], 1, "the same technique twice is not two techniques")
+        self.assertEqual(triage.decide(led)["confidence_id"], 2)
         led["detection_metadata"]["alerts"][1] = dict(led["detection_metadata"]["alerts"][1],
                                                       techniques=[{"id": "T1003", "rendered": "T1003 (OS Credential Dumping)"}])
-        self.assertEqual(triage.decide(led)["confidence_id"], 2, "two techniques across two alerts raise it one level")
+        self.assertEqual(triage.decide(led)["confidence_id"], 2, "techniques no longer move the confidence")
 
     def test_the_candidate_categories_of_the_case_come_back_with_the_decision(self):
         led = self.ledger()
@@ -1936,7 +1987,8 @@ class RunCheck(unittest.TestCase):
         path = os.path.join(base, "ledger.investigation.json")
         with open(path, encoding="utf-8") as f:
             ledger = json.load(f)
-        ledger["observations"][0]["confidence"] = "Medium"
+        ledger["observations"][0]["confidence"] = "Low"
+        ledger["observations"].append({"id": "O2", "side": "Benign", "confidence": "Low", "event_refs": ["Q1"]})
         ledger.update(no_query_left=True, questions=list(questions), recorded_verdict=recorded)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(ledger, f)
@@ -2309,9 +2361,9 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class AlertsAloneDoNotProve(unittest.TestCase):
-    """Detection & Analysis §2.4 (#88 item 7): Malicious is proven at 3 only when an alert is at High
-    confidence or an observation stands beyond the alerts; a restatement counts as its alert."""
+class AlertsAndTheirRestatements(unittest.TestCase):
+    """Detection & Analysis §2.4: an alert nothing explains stands and proves Malicious; a restatement counts
+    as its alert, once, never above the alert's own confidence."""
 
     ALERTS = [{"id": "x1", "confidence": "Medium"}, {"id": "x2", "confidence": "Medium"}]
 
@@ -2319,16 +2371,15 @@ class AlertsAloneDoNotProve(unittest.TestCase):
         return [{"id": "O1", "side": "Malicious", "confidence": "Medium", "event_refs": ["x1"]},
                 {"id": "O2", "side": "Malicious", "confidence": "Medium", "event_refs": ["x2"]}, *extra]
 
-    def test_two_medium_alerts_nobody_could_check_are_neither_proven(self):
+    def test_two_medium_alerts_nothing_explains_prove_it(self):
         r = inv.resolve({"alerts": self.ALERTS, "observations": self._obs()})
-        self.assertEqual(r["malicious_score"], 4)
-        self.assertEqual(r["outcome"], "Neither proven")
-        self.assertIn("beyond the alerts", r["malicious_not_proven"])
+        self.assertEqual((r["malicious_score"], r["outcome"], r["confidence"]), (4, "Malicious proven", "High"))
+        self.assertNotIn("malicious_not_proven", r)
 
     def test_a_restatement_tagged_high_is_still_the_alert(self):
         restated = {"id": "O3", "side": "Malicious", "confidence": "High", "event_refs": ["x1"]}
         r = inv.resolve({"alerts": self.ALERTS, "observations": self._obs(restated)})
-        self.assertEqual(r["outcome"], "Neither proven")
+        self.assertEqual(r["malicious_score"], 4)
 
     def test_one_observation_beyond_the_alerts_proves_it(self):
         found = {"id": "O3", "side": "Malicious", "confidence": "Low", "event_refs": ["EVT-1", "x1"]}
@@ -2344,7 +2395,7 @@ class AlertsAloneDoNotProve(unittest.TestCase):
         alerts = [{"id": "x1", "confidence": "Medium", "ids": ["x1", "x1b"]}, {"id": "x2", "confidence": "Medium"}]
         merged = {"id": "O3", "side": "Malicious", "confidence": "Low", "event_refs": ["x1", "x1b"]}
         r = inv.resolve({"alerts": alerts, "observations": self._obs(merged)})
-        self.assertEqual(r["outcome"], "Neither proven")
+        self.assertEqual(r["malicious_score"], 4)
 
     def test_a_restatement_scores_as_its_alert_once(self):
         """An observation that only restates an alert counts as that alert, in the score too (§2.4): a
@@ -2360,12 +2411,12 @@ class AlertsAloneDoNotProve(unittest.TestCase):
 
     def test_a_restatement_tagged_below_its_alert_keeps_its_tag(self):
         """Counting a restatement as its alert caps its weight, never raises it: two High alerts read at Low
-        stay undecided."""
+        weigh 2."""
         alerts = [{"id": "x1", "confidence": "High"}, {"id": "x2", "confidence": "High"}]
         low = [{"id": "O1", "side": "Malicious", "confidence": "Low", "event_refs": ["x1"]},
                {"id": "O2", "side": "Malicious", "confidence": "Low", "event_refs": ["x2"]}]
         r = inv.resolve({"alerts": alerts, "observations": low})
-        self.assertEqual((r["malicious_score"], r["outcome"]), (2, "Neither proven"))
+        self.assertEqual((r["malicious_score"], r["outcome"], r["confidence"]), (2, "Malicious proven", "Medium"))
 
     def test_a_restatement_of_a_typed_alert_is_that_alert(self):
         typed = {"id": "O1", "side": "Malicious", "confidence": "Medium", "event_refs": ["x1"],
@@ -2379,19 +2430,10 @@ class AlertsAloneDoNotProve(unittest.TestCase):
         f = [{"id": "O1", "side": "Malicious", "confidence": "High", "event_refs": ["x1"]}]
         self.assertEqual(inv.resolve({"alerts": alerts, "observations": f})["outcome"], "Malicious proven")
 
-    def test_with_no_query_left_the_unchecked_alerts_are_held_and_ask_for_what_they_could_not_reach(self):
-        # §2.4, "the alerts alone do not prove it": On Hold, then Insufficient Data if the records cannot be obtained
-        asked = {"id": "Q1", "question": "the audit records of the change", "asked_of": "the tenant's administrator"}
-        r = inv.resolve({"alerts": self.ALERTS, "observations": self._obs(), "no_query_left": True, "questions": [asked]})
-        self.assertEqual((r["verdict_id"], r["outcome"]), (0, "On Hold"))
-        r = inv.resolve({"alerts": self.ALERTS, "observations": self._obs(), "no_query_left": True,
-                         "questions": [dict(asked, answer="does not exist", reason="auditing was off")]})
-        self.assertEqual((r["verdict_id"], r["outcome"]), (7, "Insufficient Data"))
-
-    def test_a_ledger_that_names_no_alerts_is_resolved_as_before_and_says_so(self):
+    def test_a_ledger_that_names_no_alerts_is_resolved_by_the_same_sum(self):
         r = inv.resolve({"observations": self._obs()})
-        self.assertEqual(r["outcome"], "Malicious proven")
-        self.assertIn("names no alerts", r["alerts_note"])
+        self.assertEqual((r["outcome"], r["sum"]), ("Malicious proven", 4))
+        self.assertNotIn("alerts_note", r)
 
 
 class NoInformationCarriesNoWeight(unittest.TestCase):
@@ -2410,7 +2452,7 @@ class NoInformationCarriesNoWeight(unittest.TestCase):
         """The 2026-10-11 run: "no enrichment result supports a benign reading", tagged Malicious."""
         f8 = {"id": "O8", "side": "Malicious", "confidence": "Medium", "event_refs": ["x2", "EVT-c-002"]}
         r = inv.resolve({"alerts": self.ALERTS, "observations": self._obs(f8), "no_information_refs": self.EMPTY})
-        self.assertEqual(r["outcome"], "Neither proven")
+        self.assertEqual(r["malicious_score"], 4, "O8 is alert x2 restated")
 
     def test_an_observation_on_nothing_but_empty_results_carries_no_weight(self):
         empty = {"id": "O3", "side": "Malicious", "confidence": "High", "event_refs": ["EVT-c-002"]}

@@ -3,8 +3,8 @@ name: zerosoc-investigation
 description: Investigate a promoted Case under the ZeroSOC Framework (Phase 2.b). Selects the investigation playbook by candidate Incident Category, verifies or retracts the triage observations, runs discriminating validation queries tagged Malicious or Benign with a confidence, resolves the verdict by score and coverage, tells an Incident from a near miss by whether the activity reached the environment, and produces the Investigation Note plus the Investigation to Response contract or the closure verdict. Use for a Case promoted at triage or opened by threat hunting.
 license: Apache-2.0
 metadata:
-  version: "0.7.3"
-  framework: "zerosoc-framework@9b77633 (2026-12-14)"
+  version: "0.7.4"
+  framework: "zerosoc-framework@8f1a00d (2026-12-15)"
   status: draft
   author: ZeroSOC
 ---
@@ -36,7 +36,7 @@ per Case: the playbook the script prints.
   are verified, not re-collected, and with **what each Alert's detection asserted** — its
   techniques, threat name and family, detection source, per-entity remediation state, description and
   recommended actions, carried on the Case as `detection_metadata`. The Note also carries the conflict that promoted the Case: the
-  Malicious observations beyond the alerts and the Benign observations they were weighed against.
+  Malicious observations that stand and the Benign observations they were weighed against.
 - The capability binding `zerosoc.capabilities.json`; the telemetry classes (`telemetry.endpoint`,
   `telemetry.identity`, `telemetry.network`, `telemetry.email`, `telemetry.cloud`, `siem.search`), the
   enrichment classes and `cases.store`.
@@ -46,7 +46,7 @@ per Case: the playbook the script prints.
 ## Procedure
 
 1. **Start the ledger from the Triage Note.** Read what triage did before anything else: the
-   conflict that promoted the Case (the Malicious observations beyond the alerts and the Benign
+   conflict that promoted the Case (the Malicious observations that stand and the Benign
    observations they were weighed against), the alert type it gave each alert, and the candidate Incident
    Categories it proposed. Create `ledger.json` (format in `scripts/resolve.py`) with every tagged
    Observation of the Note, its side, confidence, source artifact and event reference, the Case
@@ -120,10 +120,11 @@ per Case: the playbook the script prints.
    records that explain the activity, which the playbook names. Each query is a
    question; translate it into the query language of the bound tool through the capability binding.
    Queries must be discriminating and state the reading of both outcomes, so a negative result is
-   evidence too (a covered host showing no child process in the window is a `Benign` observation, not silence). Tag each result as the query's mapping
+   evidence too (a covered host showing no child process in the window is a `Benign` observation, not silence). Each answer is recorded once, across triage and investigation: when an earlier observation already
+   gives a query's answer, record no new observation. Tag each result as the query's mapping
    prescribes (`Malicious (…)` if …, `Benign (…)` if …), or as context; decide by judgment only when a
    result fits neither stated outcome. A Malicious observation records in `attacks` the techniques it
-   shows. Observations from the same telemetry artifact count once. Record
+   shows. Record
    every query run, listed or added, with its outcome and tag, and list each result that carried no
    information under the ledger's `no_information_refs` and each query that covered the question and found
    nothing under `scoped_negative_refs`: `resolve.py` gives the first no weight on either side.
@@ -150,11 +151,11 @@ per Case: the playbook the script prints.
    what it adds, and judge whether it changes the verdict: a repeat of an alert type or technique the Case
    already holds adds little, a new technique shows the attacker progressing along the attack path, and a
    new targeted entity may be lateral movement. Then give the ledger its `alerts` (each alert's id and own confidence) and run
-   `python3 scripts/resolve.py ledger.json`; it prints what covers each Malicious observation. Malicious is proven when what stands, neither retracted nor covered, scores 3 or more and an alert is at High
-   confidence or an observation stands beyond the alerts (one that only restates an alert counts as it);
-   Benign at 3 or more *and* every Medium or High Malicious observation retracted or covered. The script
-   prints the verdict and its confidence and says why the confidence moved a level; never set it by
-   judgment. If neither side is proven, investigate what stands: enrich each new entity a standing
+   `python3 scripts/resolve.py ledger.json`; it prints what covers each Malicious observation. A covered or retracted Malicious observation
+   leaves the count, and the sum is
+   the standing Malicious score minus the Benign score. Malicious is proven above 0, or while a Medium or
+   High Malicious observation stands whatever the sum; Benign below 0; neither at 0. The script prints the
+   sum, the verdict and its confidence; never set them by judgment. If neither side is proven, investigate what stands: enrich each new entity a standing
    observation brings (an address, a hash, an account, a command), search for it across the environment,
    compare it with its own history, and read a command for what it does. **No clock closes a Case.** When no query is left that you can run
    (`no_query_left`), or the budget allows none (`budget_exhausted`), name in the ledger's `questions`
