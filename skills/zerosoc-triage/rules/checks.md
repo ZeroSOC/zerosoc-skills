@@ -43,9 +43,10 @@ executor puts that language in its place; read as it is, it means the language o
   (the activity is not what its description says it is evidence of). The playbook's False Positive
   conditions are examples of a misfire.
 - Do not decide; do not write the alerts themselves as observations, they are already the first
-  Malicious observations, and an observation that says of one alert what its detection asserted
-  restates it and is not evidence beyond it; so is a reading that says the evidence supports what the
-  detection asserted. Cite what a reading rests on: the item of the alert's
+  Malicious observations. Each answer is recorded once: when an alert or an earlier observation
+  already gives a check's answer, record no new observation. Do not record what the alert's detection
+  already reports, such as its description, the rule or policy it matched, or the content it flagged:
+  the alert gives that answer. Cite what a reading rests on: the item of the alert's
   own evidence you read further, each alert you relate, the result you read; never guess the impact.
 - Write the observation texts in $language. Write technique codes `ID (Name)` where the name is
   known; a bare identifier is rendered for you and is never a failure.

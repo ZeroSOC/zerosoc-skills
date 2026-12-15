@@ -6,7 +6,7 @@ license: Apache-2.0
 incident_category: IC-02
 status: draft
 ---
-<!-- generated from zerosoc-framework@9b7763370dea : 04-Playbooks/03-Response/02-bec.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@6b4cb21117cb : 04-Playbooks/03-Response/02-bec.md — do not edit; regenerate with tools/build_references.py -->
 
 # 02-Business Email Compromise (BEC) Response
 

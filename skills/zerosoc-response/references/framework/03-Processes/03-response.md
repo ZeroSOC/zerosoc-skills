@@ -5,7 +5,7 @@ status: draft
 last_updated: 2026-12-02
 license: Apache-2.0
 ---
-<!-- generated from zerosoc-framework@9b7763370dea : 03-Processes/03-response.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@6b4cb21117cb : 03-Processes/03-response.md — do not edit; regenerate with tools/build_references.py -->
 
 # Phase 3: Incident Response
 

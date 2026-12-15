@@ -1,10 +1,10 @@
 ---
 name: zerosoc-triage
-description: Triage a security alert under the ZeroSOC Framework (Phase 2.a). Selects the domain triage playbook, enriches the entities, tags every observation Malicious or Benign with a confidence, applies the coverage rule to decide Close (False Positive, Benign, Duplicate) or Promote, and produces a conformant Triage Note plus the Triage to Investigation contract. Use when an alert, a detection, a user report or any suspected-incident intake needs a disposition.
+description: Triage a security alert under the ZeroSOC Framework (Phase 2.a). Selects the domain triage playbook, enriches the entities, tags every observation Malicious or Benign with a confidence, sums what the explanations leave standing to decide Close (False Positive, Benign, Duplicate) or Promote, and produces a conformant Triage Note plus the Triage to Investigation contract. Use when an alert, a detection, a user report or any suspected-incident intake needs a disposition.
 license: Apache-2.0
 metadata:
-  version: "0.7.3"
-  framework: "zerosoc-framework@9b77633 (2026-12-14)"
+  version: "0.7.4"
+  framework: "zerosoc-framework@6b4cb21 (2026-12-15)"
   status: draft
   author: ZeroSOC
 ---
@@ -154,6 +154,9 @@ Read per alert: the playbook section the script prints.
 7. **Tag every result** as the playbook prescribes: `Malicious` or `Benign` at Low, Medium or High
    (High establishes the side alone, Medium is a strong signal needing a second, Low is
    consistent but common in normal operation). A result that bears on neither side is context, untagged.
+   Each answer is recorded once: when an alert or an earlier observation already gives a check's answer,
+   record no new observation. Do not record what the alert's detection already reports, such as its
+   description, the rule or policy it matched, or the content it flagged: the alert gives that answer.
    A Malicious observation records in `attacks` the techniques it shows; the Case's own stay empty until
    an Incident is confirmed.
    List in the ledger each result that carried no information (an address or domain no source holds a
@@ -171,14 +174,14 @@ Read per alert: the playbook section the script prints.
    reasoning applies to *this* Case. A campaign across many entities is one Case, at the campaign's severity.
 8. **Classify.** Validate or override the source `severity_id` from asset criticality, identity
    privilege and blast radius, and state why. Record `impact_id` only when already known; never guess.
-9. **Decide** by the coverage rule: `python3 scripts/triage_decide.py ledger.json`. It repeats what the source already
+9. **Decide** by the sum: `python3 scripts/triage_decide.py ledger.json`. It repeats what the source already
    neutralized, so that no Case is closed because everything in it was blocked: an attack a control
    stopped is still Malicious, and whether it reached the environment is Investigation's question
-   (a near miss is a verdict Investigation reaches, and triage closes none). The script closes
-   only when no Malicious observation exists beyond the alerts *and* the Benign observations cover every alert
-   (a High alert only by a `Benign (High)` observation; a Low or Medium alert by Benign weights summing above
-   its own); otherwise it promotes, including when there is no observation at all. It also computes the
-   confidence leaving triage. For a **Duplicate**, first validate all
+   (a near miss is a verdict Investigation reaches, and triage closes none). An alert or a
+   Malicious observation its Benign observations cover leaves the count (a High one only by a `Benign (High)`
+   observation, a Low or Medium one by Benign weights summing above its own), and the sum is the standing
+   Malicious score minus the Benign score. The script closes when the sum is below 0 and no Medium or High Malicious observation stands, and
+   promotes otherwise, including when there is no observation at all. It also computes the confidence. For a **Duplicate**, first validate all
    four criteria of a Duplicate (matching core entities, overlapping timeline, active master Case, evidence
    merged), set `duplicate_of` in the ledger, and never treat the same alert on a different entity as a
    duplicate. Checklist before promoting or closing: can you say in one sentence, with evidence, why
@@ -202,7 +205,7 @@ Read per alert: the playbook section the script prints.
    **Summary** (what happened and when, which entities were involved and who acted on whom, and the root cause
    where found — how it is known and how sure you are, in prose, which is not `confidence_id`); **Classification**
    (severity, confidence, impact when known, the candidate categories, and the decision: Close or Promote, with
-   `verdict_id` on a Close and the master Case id on a Duplicate); **Rationale** (the coverage rule applied in one or
+   `verdict_id` on a Close and the master Case id on a Duplicate); **Rationale** (the sum applied in one or
    two sentences); **Observations** (a table, alerts first, each with its tag, **what produced it** — the check is the
    Observation's `analytic` — and the events it rests on by OCSF identifier; each **Alert** also renders what its
    detection asserted: its techniques as `ID (Name)`, the threat name and family, the detection source and detector,
@@ -256,7 +259,7 @@ Read per alert: the playbook section the script prints.
 - Any executor may take a Case over; the change of assignee is a lifecycle event of the Case and is
   recorded on it. Nothing in this procedure makes the assignee a person.
 - Record token use per model invocation with the Case id; a budget exhaustion is not a failure: apply
-  the coverage rule to the evidence at hand.
+  the sum to the evidence at hand.
 - Never close because similar Cases were closed before; never promote out of fear; never close to clear
   the queue.
 

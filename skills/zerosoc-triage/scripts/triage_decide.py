@@ -30,16 +30,13 @@ Alerts are the first Malicious observations at the tool's confidence, or at the 
 ledger holds none for the Case: the Incident's techniques are assessed at confirmation.
 The observations may list them too, numbered O1, O2, ... as the Note numbers them, each naming its alert in
 "alert": the rule reads an alert once, from "alerts". An "alert" that names no alert of "alerts" is ignored.
-The confidence leaving triage rises on independent alerts of different types **or techniques**, which are
-the techniques the detections named. The coverage rule itself is unchanged: what the source already
-neutralized is reported with the decision and never weighed into it — a block is a response, not an
-explanation. What a source recommends is indicative: a recommendation the run made nothing of
+What the source already neutralized is reported with the decision and never weighed into it — a block
+is a response, not an explanation. What a source recommends is indicative: a recommendation the run made nothing of
 holds nothing up.
 "event_refs" are the events an observation rests on: a Malicious observation that cites nothing but one alert
 of the ledger (its own id and the ids merged into it) says of that alert what its detection asserted — it
 **restates** it, is set aside however it is tagged, and is reported under "restated_alerts". One that
-cites a check's result, an item of the alert's own evidence it read further, or two or more alerts it
-relates, stands beyond the alerts. "no_information_refs" are the results that carried no information (a
+cites a check's result or two or more alerts it relates stands beyond the alerts. "no_information_refs" are the results that carried no information (a
 lookup that knows nothing of an address or domain, a search that finds no approval, a lookup not answered) and
 "scoped_negative_refs" the checks that covered the question and found nothing, which are cited like any
 other result. An observation is read without the first kind, on either side: one that rests on them
@@ -70,7 +67,14 @@ resting only on them and on evidence items ("ref" of an entity) no other alert c
 it is not beyond them, and is reported under "excepted".
 An observation naming neither entity nor alert covers none. A ledger with no "entities", written before them,
 reads one naming no alert as covering every alert. "coverage_note" reports each of these readings.
-Prints the decision, the coverage per alert, the confidence leaving triage and the verdict to record.
+The decision (sum_rule.py). An alert or a Malicious observation its covering Benign observations explain
+leaves the count, a Benign observation covering an observation it names in "covers" or that names an
+entity it is about. The sum is the Malicious score of what stands minus the Benign score. The Case closes
+when the sum is below 0 and no Medium or High Malicious observation stands, and promotes otherwise. The
+confidence is the sum without its sign, capped at High, or the weight of the standing Medium and High
+Malicious observations minus one where they decide against the sum; Low for a Case promoted at a sum of 0.
+Prints the decision, the coverage per alert and per observation, the sum, the confidence and the verdict
+to record.
 """
 import json, os, sys
 
@@ -85,8 +89,9 @@ try:
 except ImportError:
     decision_notes = neutralized = techniques_of = None
 from confidence import LEVELS, W, alert_confidence  # the shared confidence derivation
-from coverage import (alerts_citing as citing_of, cited, covered as is_covered, exception_scope, explained_at, named,  # one coverage rule at both gates
-                      rests_on, same_scope, scopes_of)
+from coverage import (aliases, alerts_citing as citing_of, cited, covered as is_covered, exception_scope, exclusions,  # one coverage rule at both gates
+                      explained_at, named, names_of, rests_on, same_scope, scopes_of)
+from sum_rule import decide as decide_sum
 
 
 def _key(a):
@@ -227,13 +232,35 @@ def _decide(ledger):
                 else rule.replace("vs weight", "vs alert weight"))
         coverage.append({"alert": a["id"], "confidence": a["confidence"], "covered": covered, "covering": [b["id"] for b in covering], "rule": rule,
                          "explained_at": explained_at(covering)})
-    all_covered = bool(alerts) and all(c["covered"] for c in coverage)
-    close_ok = not mal and all_covered
+    # a Malicious observation beyond the alerts is covered by the Benign observations naming it in "covers" or
+    # naming an entity it names, on the same asset or identity
+    alias, scopes = aliases(ledger.get("entities")), scopes_of(ledger.get("entities"))
+
+    def expand(values):
+        return set().union(*(alias.get(v, {v}) for v in values)) if values else set()
+
+    observation_coverage = []
+    for m in mal:
+        names = expand(names_of(m, ("entity",)))
+        covering = [b for b in ben if (b.get("exception") or str(m["id"]) not in exclusions(b, []))
+                    and (reach[b["id"]][0] is None or str(m["id"]) in {str(x) for x in b.get("covers") or []}
+                         or (names & expand(names_of(b)) and same_scope(names_of(b), names, scopes)))]
+        covered, rule = is_covered(m["confidence"], covering)
+        observation_coverage.append({"observation": m["id"], "confidence": m["confidence"], "covered": covered,
+                                     "covering": [b["id"] for b in covering], "rule": rule})
+    covered_ids = {c["alert"] for c in coverage if c["covered"]} | {c["observation"] for c in observation_coverage if c["covered"]}
+    standing = [a for a in alerts if a["id"] not in covered_ids] + [m for m in mal if m["id"] not in covered_ids]
+    counted_ben = ben
+    decided = decide_sum(standing, counted_ben)
+    close_ok = bool(alerts) and decided["side"] == "Benign"
     result = {"case_uid": ledger.get("case_uid"), "alerts_considered": [a["id"] for a in alerts], "coverage": coverage,
-              "malicious_beyond_alerts": [f["id"] for f in mal], "restated_alerts": [f["id"] for f in restated],
-              "excepted": [f["id"] for f in excepted],
+              "observation_coverage": observation_coverage,
+              "malicious_beyond_alerts": [f["id"] for f in mal if f["id"] not in covered_ids],
+              "restated_alerts": [f["id"] for f in restated], "excepted": [f["id"] for f in excepted],
               "no_information": [f["id"] for f in weightless],
-              "benign_observations": [f["id"] for f in ben]}
+              "benign_observations": [f["id"] for f in ben],
+              "malicious_score": sum(W[f["confidence"]] for f in standing),
+              "benign_score": sum(W[f["confidence"]] for f in counted_ben), "sum": decided["sum"]}
     if empty_note:
         result["no_information_note"] = empty_note
     if any(reach[b["id"]][0] is None for b in ben):
@@ -245,8 +272,8 @@ def _decide(ledger):
         result.update(decision="Close", verdict_id=10, verdict="Duplicate", severity_id=CLOSED, master_case_uid=ledger["duplicate_of"],
                       reminder="Duplicate only if all four criteria were validated: matching core entities, overlapping timeline, active assignment, evidence merged.")
     elif close_ok:
-        covering_ids = {i for c in coverage for i in c["covering"]}
-        verdict_id, verdict = close_verdict([b for b in ben if b["id"] in covering_ids])
+        covering_ids = {i for c in coverage + observation_coverage for i in c["covering"]}
+        verdict_id, verdict = close_verdict([b for b in ben if b["id"] in covering_ids] or ben)
         if verdict_id is None:
             result.update(decision="Close", verdict_id=None, severity_id=CLOSED, verdict="False Positive (1) if the detection misfired; Benign (5) if an authorization explains the alerts (use --close-as)")
         else:
@@ -254,38 +281,16 @@ def _decide(ledger):
                           verdict_rule="the covering observation of the highest confidence shows an authorization" if verdict_id == 5
                           else "the covering observations of the highest confidence show no authorization, or a misfire too")
     else:
-        why = []
-        if mal: why.append("Malicious observations exist beyond the alerts: " + ", ".join(f["id"] for f in mal))
-        if not all_covered: why.append("not every alert is covered: " + ", ".join(c["alert"] for c in coverage if not c["covered"]))
-        if not alerts: why.append("no alert in the Case")
+        why = [decided["note"]] if alerts else ["no alert in the Case"]
+        strong = [str(f["id"]) for f in standing if W[f["confidence"]] >= 2]
+        if strong and alerts:
+            why.append("Medium or High Malicious observations stand: " + ", ".join(strong))
         result.update(decision="Promote", verdict_id=0, verdict="none (promoted Cases carry no verdict)", why=why)
-    # confidence: on a Close, the least explained alert; on a Promote, the confidence leaving triage
-    if alerts and close_ok and not ledger.get("duplicate_of"):
-        weakest = min(coverage, key=lambda c: c["explained_at"])
-        level = weakest["explained_at"]
-        notes = [f"close: as sure as its least explained alert, {weakest['alert']}: the strongest Benign observation covering it,"
-                 " one level higher when two or more independent ones at Medium or High cover it"]
-        result.update(confidence_id=level, confidence=LEVELS[level - 1], confidence_notes=notes)
-    elif alerts:
-        level = max(W[a["confidence"]] for a in alerts)
-        named = techniques_of(ledger.get("detection_metadata")) if techniques_of else {}
-        kinds = set()
-        for a in alerts:
-            ids = [i for i in [a["id"], *(a.get("merged_ids") or [])] if named.get(i)]
-            asserted = frozenset(str(t).strip().upper() for i in ids for t in named[i])
-            # one shape for a kind, so the same kind named twice counts once: the techniques the
-            # detection named, or, where it named none, the alert type itself
-            kinds.add(asserted or frozenset({(a.get("technique") or a.get("type", "")).strip().lower()}))
-        artifacts = {f.get("artifact") or f["id"] for f in mal if W[f["confidence"]] >= 2}
-        raised = len(kinds) >= 2 or len(artifacts) >= 2
-        if raised: level += 1
-        lowered = bool(ben) and not close_ok
-        if lowered: level -= 1
-        level = max(1, min(3, level))
-        notes = []
-        if raised: notes.append("+1: independent alerts of different types/techniques or two or more independent Malicious observations at Medium or High")
-        if lowered: notes.append("-1: Benign observations exist but do not close the Case")
-        result.update(confidence_id=level, confidence=LEVELS[level - 1], confidence_notes=notes)
+    # confidence: the sum without its sign, capped at High; Low for a Case promoted at a sum of 0
+    if alerts and not ledger.get("duplicate_of"):
+        level = decided["confidence_id"] or 1
+        result.update(confidence_id=level, confidence=LEVELS[level - 1],
+                      confidence_notes=[decided["note"] + ("" if decided["confidence_id"] else ": nothing is decided, so Low")])
     return result
 
 
@@ -329,9 +334,12 @@ def main():
     if r.get("severity_id"): print(f"Severity at the close: Informational ({r['severity_id']}); the source's own stays in vendor_attributes")
     for c in r["coverage"]:
         print(f"  alert {c['alert']} ({c['confidence']}): {'covered' if c['covered'] else 'NOT covered'} by {c['covering'] or '-'} — {c['rule']}")
+    for c in r.get("observation_coverage", []):
+        print(f"  observation {c['observation']} ({c['confidence']}): {'covered' if c['covered'] else 'NOT covered'} by {c['covering'] or '-'} — {c['rule']}")
+    print(f"Sum: Malicious {r['malicious_score']} - Benign {r['benign_score']} = {r['sum']}")
     if r.get("why"): print("  why: " + "; ".join(r["why"]))
     if "confidence" in r:
-        print(f"Confidence leaving triage: {r['confidence']} ({r['confidence_id']})" + (" — " + "; ".join(r["confidence_notes"]) if r["confidence_notes"] else ""))
+        print(f"Confidence: {r['confidence']} ({r['confidence_id']})" + (" — " + "; ".join(r["confidence_notes"]) if r["confidence_notes"] else ""))
     if r.get("emit"): print("Emit: " + r["emit"])
     if r.get("reminder"): print(r["reminder"])
     if r.get("candidate_incident_categories"):

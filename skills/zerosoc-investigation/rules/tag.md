@@ -33,7 +33,8 @@ executor puts that language in its place; read as it is, it means the language o
   explanation does not account for? If something did, the explanation does not hold; if nothing
   did, say so, because that is the observation the verdict rests on.
 - An answer with no rows **is** an answer: tag it as the playbook states for that outcome.
-- Name the telemetry artifact an observation rests on, so two observations on the same artifact count once.
+- Each answer is recorded once, across triage and investigation: when an earlier observation already
+  gives a query's answer, record no new observation.
 - Every Malicious observation at Medium or High left uncovered is stated, with the reason it stands.
   (*Residual* is the framework's word for the uncovered **Low** ones, below.) Consider
   each one against the explanation first: a detection's own wording is its reading of the

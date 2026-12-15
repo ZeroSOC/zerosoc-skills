@@ -4,7 +4,7 @@ type: index
 last_updated: 2026-12-12
 license: Apache-2.0
 ---
-<!-- generated from zerosoc-framework@9b7763370dea : 04-Playbooks/README.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@6b4cb21117cb : 04-Playbooks/README.md — do not edit; regenerate with tools/build_references.py -->
 
 # Playbook Operating Guide (Start Here)
 

@@ -39,8 +39,7 @@ Ledger (JSON):
 events it rests on and "timeline" whether the Case Timeline shows it; note_elements.py and timeline.py read
 them from this same ledger. This rule reads "event_refs" with "alerts" (the Case's alerts and each one's own
 confidence): a Malicious observation that cites one alert and nothing else counts as that alert, whatever it
-is tagged — once, never above the alert's own confidence, in the score as in the proof — and Malicious is
-proven at 3 only when an alert's own confidence is High or a Malicious observation stands beyond the alerts. A ledger that names no alerts is resolved by the score alone, and says so.
+is tagged — once, never above the alert's own confidence.
 "no_information_refs" are the references whose result carried no information: a lookup that knows nothing
 of an address or domain, a search that finds no approval, a query that was not answered. "scoped_negative_refs" are
 the references whose query covered the question and found nothing, such as no child process on a covered
@@ -71,14 +70,11 @@ observation that stands, what covers it and the rule as it applied. A "covered" 
 not read; one the evidence does not bear out is listed in "covered_unpaid" and "coverage_note". A ledger
 with no "entities", written before them, is read the old way and "coverage_note" says so: each mark holds
 where the whole Benign side could pay for it.
-A verdict's confidence starts from what decides it and moves one level each way, never past Low or High
-("confidence_notes" says why). A True Positive starts from the highest standing Malicious observation, rises
-for standing alerts of different types or techniques or for two or more independent Malicious observations
-at Medium or High beyond the alerts, and drops while Benign observations stand. A Benign close is as sure as its least explained Medium or High Malicious observation:
-the strongest Benign observation covering it, one level higher when two or more
-independent ones at Medium or High cover it; with none, the highest on the Benign side. Residual Low
-Malicious observations lower it one level. A ledger with no "entities" reads the whole Benign side as the
-explanation, raised for two or more independent Benign observations at Medium or High. Observations
+The sum is the Malicious score of what stands minus the Benign score: Malicious is proven above 0, or while
+a Medium or High Malicious observation stands whatever the sum; Benign below 0, the standing Low ones
+listed as residual; neither at 0. The confidence is the sum without its sign, capped at High, or, where a
+standing Medium or High Malicious observation decides against the sum, the weight of those observations
+minus one ("confidence_notes" gives the sum). Observations
 that share an "artifact" on the same side count once, and so do alert observations of the same "alert_type"
 on the same "entity", and those of one alert of the source ("source_alert", from alert_types.py).
 No clock closes a Case. When neither side is proven, the outcome is "Neither proven" while the
@@ -149,6 +145,7 @@ except ImportError:
 
 from coverage import (W, aliases, alerts_citing, cited as cited_by, covered as is_covered, exception_scope, exclusions,  # one rule at both gates
                       explained_at, names_of, rests_on, same_scope, scopes_of)
+from sum_rule import decide as decide_sum
 
 LEVELS = ["Low", "Medium", "High"]
 
@@ -366,23 +363,6 @@ def as_alerts(observations, ledger, empty):
     return out
 
 
-def proof_beyond(mal, ledger):
-    """Why a Malicious score of 3 does not prove Malicious, or None when it does. The alerts at Medium
-    or Low confidence, and every restatement of them, never prove it alone."""
-    alerts = ledger.get("alerts")
-    if not alerts:
-        return None
-    owner, own = alert_index(ledger)
-    empty, _ = no_information.refs(ledger)
-    bound = {f["id"]: alert_bound(f, owner, empty) for f in mal}
-    if any(alert is None for alert in bound.values()):
-        return None
-    if any(own.get(alert) == "High" for alert in bound.values()):
-        return None
-    return ("the score rests on the alerts alone, none at High confidence: nothing stands beyond the alerts"
-            "")
-
-
 def scoring(standing, weightless, aligned, active, folded, covered=()):
     """How each standing observation entered its side's score, in ledger order: its weight where it is
     counted, else why not. The weights of one side add up to its score. A counted one carries the
@@ -482,31 +462,6 @@ def links(active, ledger, empty, folded, notes):
     return out
 
 
-def stepped(level, up, down):
-    """A confidence moved one level for agreement and one for the other side, kept within Low and High."""
-    return max(1, min(3, level + bool(up) - bool(down)))
-
-
-def malicious_steps(mal, ledger, empty):
-    """Up one level for standing alerts of different types or
-    techniques, or for two or more independent Malicious observations at Medium or High beyond the alerts."""
-    alerts = ledger.get("alerts") or []
-    owner, _ = alert_index(ledger)
-    bound = {f["id"]: alert_bound(f, owner, empty) if alerts else None for f in mal}
-    named = techniques_of(ledger.get("detection_metadata")) if techniques_of else {}
-    kinds = set()
-    for a in alerts:
-        held = [f for f in mal if bound[f["id"]] == str(a.get("id"))]
-        if not held:
-            continue
-        asserted = frozenset(str(t).strip().upper() for i in [a.get("id"), *(a.get("ids") or [])] for t in named.get(i) or [])
-        kind = asserted or frozenset(str(f.get("alert_type") or "").strip().lower() for f in held) - {""}
-        if kind:
-            kinds.add(kind)
-    beyond = {f.get("artifact") or f["id"] for f in mal if bound[f["id"]] is None and W[f["confidence"]] >= 2}
-    return len(kinds) >= 2 or len(beyond) >= 2
-
-
 def resolve(ledger):
     standing = [f for f in ledger.get("observations", []) if not f.get("retracted") and f.get("side") in ("Malicious", "Benign")]
     attacks = techniques(ledger, standing)
@@ -517,8 +472,8 @@ def resolve(ledger):
     aligned = as_alerts([f for f in standing if f not in weightless], ledger, empty)
     folded = {}
     active = dedupe(aligned, folded)
-    # a Malicious observation the Benign explanation accounts for leaves the count: the score, the proof
-    # and a True Positive's confidence rest on what the explanation leaves standing
+    # a Malicious observation the Benign explanation accounts for leaves the count: the sum and the
+    # verdict's confidence rest on what the explanation leaves standing
     ben = [f for f in active if f["side"] == "Benign"]
     notes = []
     linked = links(active, ledger, empty, folded, notes) if "entities" in ledger else None
@@ -540,10 +495,10 @@ def resolve(ledger):
     ben_score = sum(W[f["confidence"]] for f in ben)
     uncovered_mh = [f for f in mal if f["confidence"] in ("Medium", "High")]
     residual_low = [f for f in mal if f["confidence"] == "Low"]
-    unproven = proof_beyond(mal, ledger) if mal_score >= 3 else None
-    malicious_proven = mal_score >= 3 and unproven is None
-    benign_proven = ben_score >= 3 and not uncovered_mh
-    r = {"case_uid": ledger.get("case_uid"), "malicious_score": mal_score, "benign_score": ben_score,
+    decided = decide_sum(mal, ben)
+    malicious_proven = decided["side"] == "Malicious"
+    benign_proven = decided["side"] == "Benign"
+    r = {"case_uid": ledger.get("case_uid"), "malicious_score": mal_score, "benign_score": ben_score, "sum": decided["sum"],
          "malicious_observations": [f["id"] for f in mal], "benign_observations": [f["id"] for f in ben],
          "retracted": [f["id"] for f in ledger.get("observations", []) if f.get("retracted")],
          "covered_malicious": [f["id"] for f in covered],
@@ -556,14 +511,10 @@ def resolve(ledger):
         r["coverage"] = list(linked.values())
     if notes:
         r["coverage_note"] = "; ".join(notes)
-    if unproven:
-        r["malicious_not_proven"] = unproven
     if weightless:
         r["no_information"] = [f["id"] for f in weightless]
     if empty_note:
         r["no_information_note"] = empty_note
-    if not ledger.get("alerts"):
-        r["alerts_note"] = "the ledger names no alerts: Malicious is resolved by the score alone, without the test of what stands beyond the alerts"
     inventory = inventory_note(ledger.get("evidence_inventory")) if inventory_note else None
     if inventory: r["evidence_inventory_note"] = inventory
     record = ledger.get("detection_metadata")
@@ -573,34 +524,16 @@ def resolve(ledger):
     if ledger.get("duplicate_of"):
         r.update(outcome="Duplicate", verdict_id=10, confidence_id=None, severity_id=CLOSED, master_case_uid=ledger["duplicate_of"], next="close; merge evidence into the master Case")
     elif benign_proven:
-        explained_mh = [linked[f["id"]] for f in active if f["side"] == "Malicious" and f["confidence"] in ("Medium", "High")] \
-            if linked is not None else []
-        if explained_mh:
-            # as sure as the least explained Medium or High observation
-            weakest = min(explained_mh, key=lambda c: c["explained_at"])
-            conf = stepped(weakest["explained_at"], False, residual_low)
-            r["confidence_notes"] = [f"as sure as its least explained observation, {weakest['observation']}: the strongest Benign"
-                                     " observation covering it, one level higher when two or more independent ones at Medium or High cover it"]
-        elif linked is not None:
-            conf = stepped(max(W[f["confidence"]] for f in ben), False, residual_low)
-            r["confidence_notes"] = ["no Medium or High Malicious observation to explain: the highest on the Benign side"]
-        else:
-            # a ledger with no links: the explanation is read off the whole Benign side, as coverage is
-            up = len({f.get("artifact") or f["id"] for f in ben if W[f["confidence"]] >= 2}) >= 2
-            conf = stepped(max(W[f["confidence"]] for f in ben), up, residual_low)
-            r["confidence_notes"] = ["+1: two or more independent Benign observations at Medium or High"] if up else []
-        if residual_low:
-            r["confidence_notes"].append("-1: residual Low-confidence Malicious observations")
+        conf = decided["confidence_id"]
+        r["confidence_notes"] = [decided["note"]]
         verdict_id, verdict = benign_verdict(ben)
         r.update(outcome="Benign proven", verdict_id=verdict_id, confidence_id=conf, confidence=LEVELS[conf - 1], severity_id=CLOSED,
                  verdict=verdict or "False Positive (1) if the detection was wrong, Benign Positive (5) if the activity was authorized (use --benign-kind)",
                  next="close" + ("; Low-confidence close carries a monitoring watch and is flagged for QA sampling" if conf == 1 else ""))
         if verdict_id: r["emit"] = EMIT[verdict_id]
     elif malicious_proven:
-        up = malicious_steps(mal, ledger, empty)
-        conf = stepped(max(W[f["confidence"]] for f in mal), up, ben)
-        r["confidence_notes"] = (["+1: standing alerts of different types or techniques, or two or more independent Malicious observations at Medium or High beyond the alerts"] if up else []) + \
-                                (["-1: Benign observations stand"] if ben else [])
+        conf = decided["confidence_id"]
+        r["confidence_notes"] = [decided["note"]]
         state, shown_by, reach_note = reach(ledger, empty)
         r.update(verdict_id=2, verdict="True Positive", confidence_id=conf, confidence=LEVELS[conf - 1],
                  reach=state, reach_observations=shown_by, incident=state != "not reached")

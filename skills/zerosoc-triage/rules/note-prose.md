@@ -12,9 +12,9 @@ You write the prose of a Triage Note in $language:
 - the **Summary** — what happened and when, which entities were involved and who acted on whom,
   and the root cause where it was found: how it is known, and how sure you are of it. That last confidence is prose and is not
   the Case's `confidence_id`, which is confidence in the verdict alone.
-- the **Rationale** — the decision as the coverage rule computed it, in one or two sentences that
-  cite the observations: which alerts the Benign observations cover, or which Malicious observation stands
-  beyond them.
+- the **Rationale** — the decision as the sum computed it, in one or two sentences that
+  cite the observations: which alerts the Benign observations cover, which Malicious observations
+  stand, and the sum.
 
 There is no Actions Taken element: the check that produced an observation is recorded beside that
 observation. State the decision as given; do not change it, do not add observations, do not paste raw logs.

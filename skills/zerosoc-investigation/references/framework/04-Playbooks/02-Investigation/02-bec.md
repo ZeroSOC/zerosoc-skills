@@ -16,7 +16,7 @@ required_data_sources:
   - CASB / access-policy logs
 status: draft
 ---
-<!-- generated from zerosoc-framework@9b7763370dea : 04-Playbooks/02-Investigation/02-bec.md — do not edit; regenerate with tools/build_references.py -->
+<!-- generated from zerosoc-framework@6b4cb21117cb : 04-Playbooks/02-Investigation/02-bec.md — do not edit; regenerate with tools/build_references.py -->
 
 # 02-Business Email Compromise (BEC) Investigation
 

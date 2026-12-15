@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.7.4 (2026-12-15) — conforms to zerosoc-framework@6b4cb21
+
+The verdict and its confidence are the sum of the standing observations, at both gates, and each answer
+is recorded once. The decision inputs are unchanged; the outputs gain `sum`.
+
+- **The sum decides** (`triage_decide.py`, `resolve.py`, the shared `sum_rule.py`, triage step 9,
+  investigation step 8). A covered or retracted Malicious observation leaves the count; the sum is the
+  standing Malicious score minus the Benign score. Above 0 the Case is Malicious, below 0 Benign, at 0
+  neither; a Medium or High Malicious observation that stands blocks Benign. The confidence is the sum
+  without its sign, capped at High, or, where such an observation blocks a Benign sum, its weight minus
+  one. Triage closes when the sum is Benign and promotes otherwise. The proof threshold of 3, "alerts
+  below High confidence never prove Malicious alone" and the one-level confidence steps are gone.
+- **Each answer is recorded once** (triage step 7, `checks.md`, investigation step 5, `tag.md`). A check or a
+  query whose answer an alert or an earlier observation already gives records no new observation; at
+  triage, what the alert's detection already reports (its description, the rule or policy it matched,
+  the content it flagged) is not recorded again. This replaces "observations on the same telemetry
+  artifact count once" in the instructions; the scripts still count an `artifact` once.
+- **The Rationale of a Triage Note** names which alerts the Benign observations cover, which Malicious
+  observations stand, and the sum (`note-prose.md`).
+
 ## v0.7.3 (2026-12-14)
 
 - **An update of an alert counts as that alert, at both gates** (`alert_types.py`, `resolve.py`, triage
